@@ -23,7 +23,7 @@ pings = re.findall(r"(\d+)% packet loss", abort)
 
 checks = [
     ("오브젝트 파일", "`xdp` 섹션에 `hello`, 마지막이 `r0 = 2` · `exit`",
-     "section xdp" in objdump and "r0 = 2" in objdump and "exit" in objdump),
+     "section xdp" in objdump and re.search(r"r0 = (0x)?2\b", objdump) is not None and "exit" in objdump),
     ("로드", "핀 `/sys/fs/bpf/hello` 생성", "hello" in load.split("$ ls /sys/fs/bpf")[-1]),
     ("확인", "종류 `xdp`, 맵 2개", '"type": "xdp"' in show and re.search(r'"map_ids": \[\s*\d+,\s*\d+', show) is not None),
     ("검증 · JIT", "xlated 에 `bpf_trace_printk` 호출", "bpf_trace_printk" in xlated),

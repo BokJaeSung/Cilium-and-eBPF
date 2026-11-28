@@ -2,9 +2,10 @@
 #include <bpf/bpf_helpers.h>
 
 // 인라인을 막아 바이트코드에 함수가 따로 남게 한다
+// args[1] = sys_enter 의 두 번째 인자 = 시스템 콜 번호
 static __attribute((noinline)) int get_opcode(struct bpf_raw_tracepoint_args *ctx)
 {
-    return ctx->args[1];              // sys_enter 의 두 번째 인자 = 시스템 콜 번호
+    return ctx->args[1];
 }
 
 SEC("raw_tp")
