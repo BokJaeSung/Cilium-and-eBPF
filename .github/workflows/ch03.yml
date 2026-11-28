@@ -1,0 +1,86 @@
+name: ch03 — Compile, Load, Attach
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ch03/*.c", "ch03/Makefile", "ch03/lab.sh", "ch03/summarize.py", ".github/workflows/ch03.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ch03
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    name: clang · bpftool 로 XDP 프로그램 한 바퀴
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: ch03
+    steps:
+      - name: 실습 코드 가져오기
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 기록 폴더 준비
+        run: |
+          mkdir -p out/logs
+          git rev-parse HEAD > out/source-sha.txt
+
+      - name: clang · libbpf 설치
+        run: |
+          set -o pipefail
+          {
+            test "$(uname -m)" = x86_64
+            sudo apt-get update -qq
+            sudo apt-get install -y -q clang llvm llvm-dev libbpf-dev libelf-dev zlib1g-dev libcap-dev binutils-dev iproute2
+          } 2>&1 | tee out/logs/setup.log
+
+      - name: bpftool 빌드 (jited 출력을 위해 LLVM 디스어셈블러 포함)
+        run: |
+          set -o pipefail
+          {
+            git clone -q --depth 1 --recurse-submodules --branch v7.5.0 https://github.com/libbpf/bpftool.git /tmp/bpftool \
+              || git clone -q --depth 1 --recurse-submodules https://github.com/libbpf/bpftool.git /tmp/bpftool
+            make -s -C /tmp/bpftool/src -j"$(nproc)"
+            sudo make -s -C /tmp/bpftool/src install
+            bpftool version
+          } 2>&1 | tee out/logs/bpftool-build.log
+
+      - name: 실행 환경 기록
+        run: |
+          {
+            echo "arch:    $(uname -m)"
+            echo "kernel:  $(uname -r)"
+            . /etc/os-release; echo "os:      $PRETTY_NAME"
+            echo "clang:   $(clang --version | head -1)"
+            echo "libbpf:  $(dpkg-query -W -f='${Version}' libbpf-dev)"
+            echo "bpftool: $(bpftool version | head -1)"
+            echo "         $(bpftool version | grep features)"
+          } | tee out/env.txt
+
+      - name: 컴파일 → 로드 → 부착 → 실행 → 떼기 → 내리기
+        run: sudo BPFTOOL="$(command -v bpftool)" ./lab.sh 2>&1 | tee out/logs/lab.log
+
+      - name: 판정과 실행 요약
+        if: always()
+        run: |
+          sudo chown -R "$(id -u)" out
+          python3 summarize.py out > /dev/null; rc=$?
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          ( cd out && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt )
+          exit $rc
+
+      - name: 결과 파일 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ch03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ch03/out/
+          retention-days: 90
+          if-no-files-found: error
