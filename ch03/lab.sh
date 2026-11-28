@@ -23,6 +23,10 @@ run compile "file hello.bpf.o"
 run sections "llvm-objdump -h hello.bpf.o"
 run objdump "llvm-objdump -S hello.bpf.o"
 
+# 1-1. 로드 한 번이 부르는 bpf() 시스템 콜 (순서 기록용, 핀은 바로 지운다)
+strace -f -e trace=bpf -o "$OUT/strace_load.txt" "$BPFTOOL" prog load hello.bpf.o /sys/fs/bpf/hello_st
+rm -f /sys/fs/bpf/hello_st
+
 # 2. 로드와 핀
 run load "bpftool prog load hello.bpf.o /sys/fs/bpf/hello"
 run load "ls /sys/fs/bpf"
