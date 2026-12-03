@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 203" width="880" height="203" role="img" aria-label="hello_tail.py — 다른 프로그램으로 넘어간 줄">
+<rect x=".5" y=".5" width="879" height="202" rx="9" fill="#0d1117" stroke="#30363d"/>
+<path d="M1,34 V10 a9,9 0 0 1 9,-9 H870 a9,9 0 0 1 9,9 V34 z" fill="#161b22"/><path d="M1,34 H879" stroke="#30363d"/>
+<circle cx="18" cy="17" r="5.5" fill="#ff5f57"/>
+<circle cx="36" cy="17" r="5.5" fill="#febc2e"/>
+<circle cx="54" cy="17" r="5.5" fill="#28c840"/>
+<g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="13"><text x="440.0" y="21.5" text-anchor="middle" font-size="12" fill="#8b949e">hello_tail.py — 다른 프로그램으로 넘어간 줄</text>
+<text x="18" y="58" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'       bash-2985    [000] ...3.   259.041260: bpf_trace_printk: <tspan fill="#f2cc60">Executing a program</tspan>'</text>
+<text x="18" y="79" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'         ls-2986    [000] ...3.   259.043190: bpf_trace_printk: <tspan fill="#f2cc60">Executing a program</tspan>'</text>
+<text x="18" y="100" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'       true-2988    [001] ...3.   259.052345: bpf_trace_printk: <tspan fill="#f2cc60">Executing a program</tspan>'</text>
+<text x="18" y="121" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'    timeout-2989    [000] ...3.   259.054230: bpf_trace_printk: <tspan fill="#f2cc60">Executing a program</tspan>'</text>
+<text x="18" y="142" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'    timeout-2989    [000] ...3.   259.055114: bpf_trace_printk: <tspan fill="#f2cc60">Creating a timer</tspan>'</text>
+<text x="18" y="163" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'    timeout-2989    [000] ...3.   259.055118: bpf_trace_printk: <tspan fill="#f2cc60">Some other timer operation</tspan>'</text>
+<text x="18" y="184" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">b'      sleep-2990    [001] ...3.   259.055157: bpf_trace_printk: <tspan fill="#f2cc60">Executing a program</tspan>'</text>
+</g></svg>

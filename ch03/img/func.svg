@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 413" width="880" height="413" role="img" aria-label="bpftool prog dump xlated name hello">
+<rect x=".5" y=".5" width="879" height="412" rx="9" fill="#0d1117" stroke="#30363d"/>
+<path d="M1,34 V10 a9,9 0 0 1 9,-9 H870 a9,9 0 0 1 9,9 V34 z" fill="#161b22"/><path d="M1,34 H879" stroke="#30363d"/>
+<circle cx="18" cy="17" r="5.5" fill="#ff5f57"/>
+<circle cx="36" cy="17" r="5.5" fill="#febc2e"/>
+<circle cx="54" cy="17" r="5.5" fill="#28c840"/>
+<g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="13"><text x="440.0" y="21.5" text-anchor="middle" font-size="12" fill="#8b949e">bpftool prog dump xlated name hello</text>
+<text x="18" y="58" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool prog dump xlated name hello</tspan></text>
+<text x="18" y="79" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">int hello(struct bpf_raw_tracepoint_args * ctx):</text>
+<text x="18" y="100" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; int opcode = get_opcode(ctx);</tspan></text>
+<text x="18" y="121" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   0: (85) <tspan fill="#f2cc60">call pc+7</tspan>#bpf_prog_5cad2933ce89558f_get_opcode</text>
+<text x="18" y="142" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; bpf_printk("Syscall: %d", opcode);</tspan></text>
+<text x="18" y="163" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   1: (18) r1 = map[id:85][0]+0</text>
+<text x="18" y="184" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   3: (b7) r2 = <tspan fill="#7ee787">12</tspan></text>
+<text x="18" y="205" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   4: (bf) r3 = r0</text>
+<text x="18" y="226" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   5: (85) call bpf_trace_printk#-137776</text>
+<text x="18" y="247" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; return 0;</tspan></text>
+<text x="18" y="268" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   6: (b7) r0 = <tspan fill="#7ee787">0</tspan></text>
+<text x="18" y="289" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   7: (95) exit</text>
+<text x="18" y="310" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#f2cc60">int get_opcode</tspan>(struct bpf_raw_tracepoint_args * ctx):</text>
+<text x="18" y="331" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; return ctx-&gt;args[1];</tspan></text>
+<text x="18" y="352" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   8: (79) r0 = *(u64 *)(r1 +8)</text>
+<text x="18" y="373" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; return ctx-&gt;args[1];</tspan></text>
+<text x="18" y="394" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">   9: (95) exit</text>
+</g></svg>

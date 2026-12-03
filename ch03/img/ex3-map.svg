@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 245" width="880" height="245" role="img" aria-label="bpftool map dump name syscall — 시스템 콜 번호 → 프로그램 id">
+<rect x=".5" y=".5" width="879" height="244" rx="9" fill="#0d1117" stroke="#30363d"/>
+<path d="M1,34 V10 a9,9 0 0 1 9,-9 H870 a9,9 0 0 1 9,9 V34 z" fill="#161b22"/><path d="M1,34 H879" stroke="#30363d"/>
+<circle cx="18" cy="17" r="5.5" fill="#ff5f57"/>
+<circle cx="36" cy="17" r="5.5" fill="#febc2e"/>
+<circle cx="54" cy="17" r="5.5" fill="#28c840"/>
+<g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="13"><text x="440.0" y="21.5" text-anchor="middle" font-size="12" fill="#8b949e">bpftool map dump name syscall — 시스템 콜 번호 → 프로그램 id</text>
+<text x="18" y="58" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key  21   value 317</text>
+<text x="18" y="79" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key  22   value 317</text>
+<text x="18" y="100" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key  25   value 317</text>
+<text x="18" y="121" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#f2cc60">key  59   value 318</tspan></text>
+<text x="18" y="142" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key 222   value 319</text>
+<text x="18" y="163" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key 223   value 319</text>
+<text x="18" y="184" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key 224   value 319</text>
+<text x="18" y="205" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key 225   value 319</text>
+<text x="18" y="226" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">key 226   value 319</text>
+</g></svg>
