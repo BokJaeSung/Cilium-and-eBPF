@@ -1,0 +1,97 @@
+name: ch04 — The bpf() System Call
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ch04/*.py", "ch04/lab.sh", ".github/workflows/ch04.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ch04
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    name: bpf() 시스템 콜 기록과 연습 1~7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: ch04
+    steps:
+      - name: 실습 코드 가져오기
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 기록 폴더 준비
+        run: |
+          mkdir -p out/logs
+          git rev-parse HEAD > out/source-sha.txt
+
+      - name: BCC · strace · 빌드 도구 설치
+        run: |
+          set -o pipefail
+          {
+            test "$(uname -m)" = x86_64
+            sudo apt-get update -qq
+            sudo apt-get install -y -q clang llvm llvm-dev libelf-dev zlib1g-dev libcap-dev binutils-dev strace \
+              bpfcc-tools python3-bpfcc linux-headers-$(uname -r)
+          } 2>&1 | tee out/logs/setup.log
+
+      - name: bpftool 빌드
+        run: |
+          set -o pipefail
+          {
+            git clone -q --depth 1 --recurse-submodules --branch v7.5.0 https://github.com/libbpf/bpftool.git /tmp/bpftool \
+              || git clone -q --depth 1 --recurse-submodules https://github.com/libbpf/bpftool.git /tmp/bpftool
+            make -s -C /tmp/bpftool/src -j"$(nproc)"
+            sudo make -s -C /tmp/bpftool/src install
+            bpftool version
+          } 2>&1 | tee out/logs/bpftool-build.log
+
+      - name: opensnoop 빌드 (BCC 의 libbpf 판)
+        run: |
+          set -o pipefail
+          {
+            git clone -q --depth 1 --recurse-submodules --shallow-submodules --branch v0.29.1 https://github.com/iovisor/bcc.git /tmp/bcc
+            make -s -C /tmp/bcc/libbpf-tools -j"$(nproc)" opensnoop
+            sudo install /tmp/bcc/libbpf-tools/opensnoop /usr/local/sbin/opensnoop
+            opensnoop --version
+          } 2>&1 | tee out/logs/opensnoop-build.log
+
+      - name: 실행 환경 기록
+        run: |
+          {
+            echo "arch:    $(uname -m)"
+            echo "kernel:  $(uname -r)"
+            . /etc/os-release; echo "os:      $PRETTY_NAME"
+            echo "bcc:     $(dpkg-query -W -f='${Version}' python3-bpfcc)"
+            echo "strace:  $(strace --version | head -1)"
+            echo "bpftool: $(bpftool version | head -1)"
+            echo "runner uid: $(id -u)"
+          } | tee out/env.txt
+
+      - name: 시스템 콜 기록 → 연습 1~7
+        run: sudo BPFTOOL="$(command -v bpftool)" OPENSNOOP=/usr/local/sbin/opensnoop ./lab.sh 2>&1 | tee out/logs/lab.log
+
+      - name: 판정과 실행 요약
+        if: always()
+        run: |
+          sudo chown -R "$(id -u)" out
+          python3 summarize.py out > /dev/null; rc=$?
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          ( cd out && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt )
+          exit $rc
+
+      - name: 결과 파일 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ch04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ch04/out/
+          retention-days: 90
+          if-no-files-found: error
