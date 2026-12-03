@@ -16,7 +16,8 @@ run() {   # run <파일> <명령...>
 note() { echo "# $2" >> "$OUT/$1.txt"; }
 wait_ready() { for _ in $(seq 120); do grep -q "^ready" "$1" 2>/dev/null && return 0; sleep 0.5; done; echo "ready X: $1"; cat "$1"; return 1; }
 start() {   # start <스크립트> <출력 파일> → PID
-  python3 -u "$1" > "$OUT/$2" 2>&1 & PID=$!
+  : > "$OUT/$2"
+  python3 -u "$1" >> "$OUT/$2" 2>&1 & PID=$!   # 중간에 표시 줄을 끼워 넣으므로 이어 쓰기
   wait_ready "$OUT/$2"
 }
 stop() { kill -TERM "$1" 2>/dev/null; wait "$1" 2>/dev/null; sleep 1; }
@@ -27,7 +28,8 @@ traced() {   # traced <스크립트> <이름> — strace 아래에서 돌리고 
   strace -e trace=$CALLS -o "$OUT/raw.strace" python3 -u "$1" > "$OUT/$2.txt" 2>&1 & local sp=$!
   wait_ready "$OUT/$2.txt"; trigger
   pkill -TERM -P "$sp"; wait "$sp" 2>/dev/null; sleep 1
-  grep -E '^bpf\(|^perf_event_open|PERF_EVENT_IOC|^mmap.*MAP_SHARED, [0-9]+|^p?poll|^epoll' "$OUT/raw.strace" > "$OUT/strace_$2.txt"
+  grep -E '^bpf\(|^perf_event_open|PERF_EVENT_IOC|^mmap.*MAP_SHARED, [0-9]+|^p?poll|^epoll' "$OUT/raw.strace" \
+    | grep -v 'PROT_READ, MAP_SHARED, 3, 0)' > "$OUT/strace_$2.txt"   # 파이썬이 여는 로캘 파일은 뺀다
   rm "$OUT/raw.strace"
 }
 prog_field() {   # prog_field <id> <필드>
@@ -98,12 +100,15 @@ traced hello_raw.py raw
 "$OPENSNOOP" > /dev/null 2>&1 & OP=$!
 for _ in $(seq 40); do bpftool link show 2>/dev/null | grep -q "opensnoop(" && break; sleep 0.5; done
 cat /etc/hostname > /dev/null; sleep 1
-run ex6 "bpftool link list"
-# opensnoop 이 가진 link 와 프로그램 id
+# opensnoop 의 link 만: openat 입구(핀을 걸 것)와 openat 출구(비교용)
 read -r LID LPROG OLID OPROG < <(bpftool link show -j | python3 -c '
 import json, sys
 l = [x for x in json.load(sys.stdin) if any(p["comm"] == "opensnoop" for p in x.get("pids", []))]
-print(l[0]["id"], l[0]["prog_id"], l[1]["id"], l[1]["prog_id"])')
+pick = lambda tp: next(x for x in l if tp in json.dumps(x).replace("\"", " ").split())
+a, b = pick("sys_enter_openat"), pick("sys_exit_openat")
+print(a["id"], a["prog_id"], b["id"], b["prog_id"])')
+run ex6 "bpftool link list id $LID"
+run ex6 "bpftool link list id $OLID"
 run ex6 "bpftool prog list id $LPROG"
 run ex6 "bpftool prog list id $OPROG"
 
