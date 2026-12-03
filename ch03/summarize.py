@@ -17,6 +17,7 @@ env, objdump, load, show = read("env"), read("objdump"), read("load"), read("sho
 xlated, jited, attach, trace = read("xlated"), read("jited"), read("attach"), read("trace")
 maps, detach, unload, nog = read("maps"), read("detach"), read("unload"), read("nog")
 func, abort = read("func"), read("abort")
+ex1, ex2, ex3 = read("ex1"), read("ex2"), read("ex3")
 
 unload_show = unload.split("$ bpftool prog show name hello")[-1].split("$ ")[0].strip()
 pings = re.findall(r"(\d+)% packet loss", abort)
@@ -37,7 +38,14 @@ checks = [
     ("내리기", "핀 삭제 뒤 프로그램 X", unload_show == ""),
     ("BTF 없음", "맵 내용이 바이트로만", "key: 00 00 00 00" in nog),
     ("BPF to BPF", "xlated 에 `call pc+`", "call pc+" in func),
-    ("0 반환", "부착 중 100% 손실, 뗀 뒤 0% 손실", pings[:2] == ["100", "0"]),
+    ("연습 1", "`ip link` 로 붙이면 `veth0` 에 나오고, 떼면 프로그램도 사라짐",
+     "prog/xdp" in ex1.split("xdp off")[0] and "prog/xdp" not in ex1.split("xdp off")[-1]
+     and ex1.split("$ bpftool prog list name hello")[-1].strip() == ""),
+    ("연습 2", "BCC 의 `hello` 가 kprobe 로 보이고 xlated · jited 가 나옴",
+     "kprobe  name hello" in ex2 and "r1 = " in ex2 and "pushq" in ex2),
+    ("연습 3", "꼬리 호출 예제의 프로그램 넷이 따로 보임",
+     all(f"raw_tracepoint  name {n}" in ex3 for n in ("hello", "ignore_nr", "hello_exec", "hello_timer"))),
+    ("연습 4 · 0 반환", "부착 중 100% 손실, 뗀 뒤 0% 손실", pings[:2] == ["100", "0"]),
 ]
 ok = all(c[2] for c in checks)
 
@@ -50,7 +58,8 @@ md = [f"# ch03 — 컴파일부터 내리기까지 {'✅' if ok else '❌'}\n",
 md += [f"| {a} | {b} | {'✅' if c else '❌'} |" for a, b, c in checks]
 md += ["", "## 대표 출력\n"]
 for name, text, n in (("llvm-objdump -S", objdump, 30), ("prog dump xlated", xlated, 20),
-                      ("trace_pipe", trace, 6), ("map dump", maps, 40), ("BPF to BPF", func, 30)):
+                      ("trace_pipe", trace, 6), ("map dump", maps, 40), ("BPF to BPF", func, 30),
+                      ("연습 1", ex1, 40), ("연습 2", ex2, 60), ("연습 3", ex3, 40)):
     lines = [l for l in text.splitlines() if l.strip()][:n]
     md.append(f"### {name}\n\n```\n" + "\n".join(lines) + "\n```\n")
 (out / "summary.md").write_text("\n".join(md))

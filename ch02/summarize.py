@@ -20,6 +20,12 @@ perf = read("hello_perf.txt")
 ring = read("hello_ring.txt")
 tail = read("hello_tail_summary.txt")
 noroot = read("hello_noroot.txt")
+ex1, ex2, ex3 = read("ex1_odd_even.txt"), read("ex2_many_syscalls.txt"), read("ex3_all_syscalls.txt")
+ex4, ex5 = read("ex4_macro_summary.txt"), read("ex5_per_syscall.txt")
+
+odd_even = [(int(p), m) for p, m in re.findall(r"^(\d+) \d+ \S+ Hello (odd|even)$", ex1, re.M)]
+ex2_last = re.findall(r"ID 1001: execve (\d+)  openat (\d+)  write (\d+)", ex2)
+ex3_last = re.findall(r"ID 1001: (\d+)", ex3)
 
 last_map = [l for l in hmap.splitlines() if l.startswith("ID ")]
 last_map = last_map[-1] if last_map else ""
@@ -46,6 +52,16 @@ checks = [
      "Creating a timer" in tail),
     ("root 없이", "로드 단계에서 거부",
      "Operation not permitted" in noroot or "super-user" in noroot),
+    ("연습 1", "홀수 PID 는 `odd`, 짝수 PID 는 `even`, 둘 다 있음",
+     {m for _, m in odd_even} == {"odd", "even"} and all((p % 2 == 1) == (m == "odd") for p, m in odd_even)),
+    ("연습 2", "UID 1001 항목 하나에 execve 3 과 openat 횟수가 함께 있음",
+     bool(ex2_last) and ex2_last[-1][0] == "3" and int(ex2_last[-1][1]) > 0),
+    ("연습 3", "UID 1001 의 시스템 콜이 execve 3 번보다 많음",
+     bool(ex3_last) and int(ex3_last[-1]) > 3),
+    ("연습 4", "매크로로 붙여도 59번 · 222번이 같은 프로그램으로 넘어감",
+     "Executing a program" in ex4 and "Creating a timer" in ex4),
+    ("연습 5", "시스템 콜별 횟수에 execve 가 있음",
+     re.search(r"^ +\d+ +59 execve$", ex5, re.M) is not None),
 ]
 ok = all(c[2] for c in checks)
 
@@ -83,6 +99,10 @@ md.append(block(tail, 40))
 if total and write_cnt:
     pct = 100 * int(write_cnt.group(1)) / int(total.group(1))
     md.append(f"전체 {int(total.group(1)):,}줄 중 `write`(1번) {pct:.0f}% — trace_print 가 쓴 줄이 다시 이벤트가 되는 되먹임.\n")
+for title, text, n in (("연습 1", ex1, 9), ("연습 2", "\n".join(ex2.splitlines()[-5:]), 5), ("연습 3", ex3, 6),
+                       ("연습 4", ex4, 20), ("연습 5", "\n".join(ex5.splitlines()[-12:]), 12)):
+    md.append(f"### {title}\n")
+    md.append(block(text, n))
 md.append("### root 없이 실행\n")
 md.append(block(noroot, 3, r"bpf:|Exception"))
 

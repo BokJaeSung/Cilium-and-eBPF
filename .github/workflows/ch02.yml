@@ -3,7 +3,7 @@ name: ch02 — Programs, Maps and Tail Calls
 on:
   workflow_dispatch:
   push:
-    paths: ["ch02/*.py", "ch02/run.sh", ".github/workflows/ch02.yml"]
+    paths: ["ch02/*.py", "ch02/*.sh", ".github/workflows/ch02.yml"]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   lab:
-    name: BCC 실습 다섯 개 실행과 판정
+    name: BCC 실습 다섯 개와 연습 다섯 개
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -67,18 +67,25 @@ jobs:
       - name: 꼬리 호출 — 시스템 콜 번호로 프로그램 고르기 (4.3, 요약만 보관)
         run: |
           sudo ./run.sh hello_tail.py 3 2>&1 | tee out/logs/hello_tail.log
-          f=out/hello_tail.txt
-          {
-            echo "total lines: $(wc -l < $f)"
-            echo "--- 꼬리 호출된 프로그램이 찍은 줄"
-            grep -E "Executing|timer" $f | head -30
-            echo "--- Another syscall 상위 번호"
-            grep -o "Another syscall: [0-9]*" $f | sort | uniq -c | sort -rn | head -8
-            echo "--- 기록한 프로세스 상위"
-            grep -oE "^b'[[:space:]]*[^ ]+-[0-9]+" $f | sed -E "s/^b'[[:space:]]*//; s/-[0-9]+$//" \
-              | sort | uniq -c | sort -rn | head -5
-          } | sed -E 's/provjobd[0-9]+/(러너 에이전트)/' > out/hello_tail_summary.txt
-          sudo rm $f
+          sudo ./tail_summary.sh hello_tail
+
+      - name: 연습 1 — PID 홀수 · 짝수
+        run: sudo ./run.sh ex1_odd_even.py 3 2>&1 | tee out/logs/ex1.log
+
+      - name: 연습 2 — 시스템 콜 세 개, 맵 하나
+        run: sudo ./run.sh ex2_many_syscalls.py 4 2>&1 | tee out/logs/ex2.log
+
+      - name: 연습 3 — UID 별 모든 시스템 콜
+        run: sudo ./run.sh ex3_all_syscalls.py 4 2>&1 | tee out/logs/ex3.log
+
+      - name: 연습 4 — 매크로로 붙이기 (요약만 보관)
+        run: |
+          sudo ./run.sh ex4_macro.py 3 2>&1 | tee out/logs/ex4.log
+          sudo ./tail_summary.sh ex4_macro
+          diff hello_tail.py ex4_macro.py > out/ex4_diff.txt || true
+
+      - name: 연습 5 — 시스템 콜별 횟수
+        run: sudo ./run.sh ex5_per_syscall.py 4 2>&1 | tee out/logs/ex5.log
 
       - name: root 없이 실행 — 거부 확인 (2.3)
         run: |

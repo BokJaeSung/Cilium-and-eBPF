@@ -93,7 +93,7 @@ run func "bpftool prog list name hello"
 run func "bpftool prog dump xlated name hello"
 rm /sys/fs/bpf/hello_func
 
-# 12. 0 을 돌려주는 XDP — veth 에서만 해 본다
+# 12. 연습 4 — 0 을 돌려주는 XDP. veth 에서만 해 본다
 run abort "bpftool prog load hello-abort.bpf.o /sys/fs/bpf/abort"
 AID=$(bpftool prog show name abort_all -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 run abort "bpftool net attach xdp id $AID dev veth0" || true
@@ -102,6 +102,38 @@ run abort "ip netns exec lab ping -c 3 -W 1 10.10.0.1"
 run abort "bpftool net detach xdp dev veth0; bpftool net detach xdpgeneric dev veth0 2>/dev/null; true"
 run abort "ip netns exec lab ping -c 3 -W 1 10.10.0.1"
 rm /sys/fs/bpf/abort
+
+# 13. 연습 1 — bpftool 대신 ip 명령으로 로드하고 붙이기 (핀을 걸지 않는다)
+run ex1 "ip link set dev veth0 xdp obj hello.bpf.o sec xdp"
+run ex1 "ip link show dev veth0"
+run ex1 "bpftool net list dev veth0"
+run ex1 "bpftool prog list name hello"
+run ex1 "ls /sys/fs/bpf"
+run ex1 "ip link set dev veth0 xdp off"
+sleep 1
+run ex1 "ip link show dev veth0"
+run ex1 "bpftool prog list name hello"
+
+# 14. 연습 2, 3 — 02편의 BCC 예제를 띄워 놓고 bpftool 로 들여다보기
+bcc_start() {
+  python3 -u "../ch02/$1" > /tmp/bcc.txt 2>&1 & BP=$!
+  for _ in $(seq 120); do grep -q "^ready" /tmp/bcc.txt && return; sleep 0.5; done
+  cat /tmp/bcc.txt
+}
+bcc_stop() { kill -INT $BP; sleep 1; kill -9 $BP 2>/dev/null; wait $BP 2>/dev/null; rm -f /tmp/bcc.txt; }
+
+bcc_start hello_map.py
+run ex2 "bpftool prog show name hello"
+run ex2 "bpftool prog dump xlated name hello"
+run ex2 "bpftool prog dump jited name hello"
+bcc_stop
+run ex2 "bpftool prog show name hello"
+
+bcc_start hello_tail.py
+for n in hello ignore_nr hello_exec hello_timer; do run ex3 "bpftool prog list name $n"; done
+run ex3 "bpftool map dump name syscall | grep -v 'No such'"
+run ex3_xlated "bpftool prog dump xlated name hello"
+bcc_stop
 
 ip netns del lab
 echo "lab done"
