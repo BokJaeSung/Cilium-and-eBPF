@@ -48,7 +48,7 @@ checks = [
      "1001 sudo Hi runner!" in before and "1001 sudo Hi there" in after and "Hi runner!" not in after),
     ("연습 4", "핀 없이 끝내면 프로그램 X", "name hello" in ex4 and "name hello" not in nopin),
     ("연습 4", "핀을 걸면 남지만 실행 횟수는 그대로", "name hello" in pinned and bool(r4) and r4[1] == r4[2] != "0"),
-    ("연습 4", "핀을 지우면 프로그램 X", "name hello" not in last(ex4, "bpftool prog list")),
+    ("연습 4", "핀을 지우면 프로그램 X", "$ rm /sys/fs/bpf/hi" in ex4 and "name hello" not in last(ex4, "bpftool prog list")),
     ("연습 5", "`BPF_RAW_TRACEPOINT_OPEN` 사용, `PERF_EVENT_IOC_SET_BPF` X",
      "BPF_RAW_TRACEPOINT_OPEN" in raw and "IOC_SET_BPF" not in raw and "1001 sudo Hi runner!" in read("raw")),
     ("연습 6", "`opensnoop` 의 `perf_event` link", "opensnoop(" in ex6 and "perf_event" in ex6),

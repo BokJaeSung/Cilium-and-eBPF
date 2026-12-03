@@ -58,7 +58,7 @@ jobs:
           set -o pipefail
           {
             git clone -q --depth 1 --recurse-submodules --shallow-submodules --branch v0.29.1 https://github.com/iovisor/bcc.git /tmp/bcc
-            make -s -C /tmp/bcc/libbpf-tools -j"$(nproc)" opensnoop
+            make -s -C /tmp/bcc/libbpf-tools -j"$(nproc)" USE_BLAZESYM=0 opensnoop
             sudo install /tmp/bcc/libbpf-tools/opensnoop /usr/local/sbin/opensnoop
             opensnoop --version
           } 2>&1 | tee out/logs/opensnoop-build.log
