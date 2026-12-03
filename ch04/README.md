@@ -42,26 +42,45 @@ sudo ./lab.sh      # bpftool, strace, python3-bpfcc, opensnoop(BCC libbpf-tools)
 
 `hello_config.py` 를 strace 아래에서 돌린 기록이다.
 
+<!-- term: img/perf.svg | strace python3 hello_config.py -->
+<img src="img/perf.svg" alt="perf 버퍼 예제의 시스템 콜. 맵 만들기, 프로그램 로드, 이벤트 연결, 설정값 넣기, perf 버퍼 준비, 데이터 대기 순서" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+# 1. 맵 만들기
+bpf(BPF_BTF_LOAD, {…}, 32)                                         = 3
+bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_PERF_EVENT_ARRAY,
+                     max_entries=4, map_name="output", …}, 72)     = 4
+bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_HASH, key_size=4,
+                     value_size=12, map_name="config", …}, 72)     = 5
+
+# 2. 프로그램 로드
+bpf(BPF_PROG_LOAD, {prog_type=BPF_PROG_TYPE_KPROBE, insn_cnt=47,
+                    prog_name="hello", …}, 144)                    = 6
+
+# 3. 이벤트 연결
+perf_event_open({type=0x8 /* PERF_TYPE_??? */, …}, -1, 0, -1, …)   = 7
+ioctl(7, PERF_EVENT_IOC_SET_BPF, 6)                                = 0
+ioctl(7, PERF_EVENT_IOC_ENABLE, 0)                                 = 0
+
+# 4. 설정값 넣기 (2번)
+bpf(BPF_MAP_UPDATE_ELEM, {map_fd=5, …}, 32)                        = 0
+
+# 5. perf 버퍼 준비 (CPU 1, 2, 3 에도 되풀이한다. fd 9, 10, 11)
+perf_event_open({type=PERF_TYPE_SOFTWARE,
+                 config=PERF_COUNT_SW_BPF_OUTPUT, …},
+                -1, 0, -1, …)                                      = 8
+mmap(NULL, 36864, PROT_READ|PROT_WRITE, MAP_SHARED, 8, 0)          = 0x7f33feb5a000
+ioctl(8, PERF_EVENT_IOC_ENABLE, 0)                                 = 0
+bpf(BPF_MAP_UPDATE_ELEM, {map_fd=4, …}, 32)                        = 0
+
+# 6. 데이터 대기
+poll([{fd=8, …}, {fd=9, …}, {fd=10, …}, {fd=11, …}], 4, -1)        = 1 ([{fd=9, revents=POLLIN}])
 ```
-bpf(BPF_BTF_LOAD, …)                                                               = 3
-bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_PERF_EVENT_ARRAY, max_entries=4, map_name="output", …}) = 4
-bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_HASH, key_size=4, value_size=12, map_name="config", …}) = 5
-bpf(BPF_PROG_LOAD, {prog_type=BPF_PROG_TYPE_KPROBE, insn_cnt=47, prog_name="hello", …})            = 6
 
-perf_event_open({type=0x8 /* PERF_TYPE_??? */, …}, -1, 0, -1, …)                   = 7
-ioctl(7, PERF_EVENT_IOC_SET_BPF, 6)                                                = 0
-ioctl(7, PERF_EVENT_IOC_ENABLE, 0)                                                 = 0
-
-bpf(BPF_MAP_UPDATE_ELEM, {map_fd=5, …})                                            = 0    # 2번
-
-perf_event_open({type=PERF_TYPE_SOFTWARE, config=PERF_COUNT_SW_BPF_OUTPUT, …}, -1, 0, -1, …) = 8
-mmap(NULL, 36864, PROT_READ|PROT_WRITE, MAP_SHARED, 8, 0)                          = 0x7f33feb5a000
-ioctl(8, PERF_EVENT_IOC_ENABLE, 0)                                                 = 0
-bpf(BPF_MAP_UPDATE_ELEM, {map_fd=4, …})                                            = 0
-# 위 네 줄을 CPU 1, 2, 3 에도 되풀이한다 (fd 9, 10, 11)
-
-poll([{fd=8, …}, {fd=9, …}, {fd=10, …}, {fd=11, …}], 4, -1)                        = 1 ([{fd=9, revents=POLLIN}])
-```
+</details>
 
 - fd 7 은 `execve` 의 kprobe, fd 6 은 `hello` 프로그램이다. `PERF_EVENT_IOC_SET_BPF` 가 둘을 잇는다.
 - `type=0x8` 은 kprobe 다. 이 번호는 부팅할 때 정해지므로 컴퓨터마다 다를 수 있다. `/sys/bus/event_source/devices/kprobe/type` 이 이 러너에서 `8` 이다.
@@ -73,15 +92,25 @@ poll([{fd=8, …}, {fd=9, …}, {fd=10, …}, {fd=11, …}], 4, -1)             
 
 `hello_ring_config.py` 에서 달라진 부분이다.
 
-```
-bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_RINGBUF, key_size=0, value_size=0, max_entries=4096, map_name="output", …}) = 4
+<!-- term: img/ring.svg | strace python3 hello_ring_config.py -->
+<img src="img/ring.svg" alt="링 버퍼 예제에서 달라진 시스템 콜. 맵 하나, epoll_create1, mmap 두 번, epoll_ctl, epoll_wait" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+bpf(BPF_MAP_CREATE, {map_type=BPF_MAP_TYPE_RINGBUF, key_size=0,
+                     value_size=0, max_entries=4096,
+                     map_name="output", …}, 72)                    = 4
 …
-epoll_create1(EPOLL_CLOEXEC)                                  = 8
-mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 4, 0)      = …
-mmap(NULL, 12288, PROT_READ, MAP_SHARED, 4, 0x1000)           = …
-epoll_ctl(8, EPOLL_CTL_ADD, 4, {events=EPOLLIN, …})           = 0
-epoll_wait(8, [{events=EPOLLIN, …}], 1, -1)                   = 1
+epoll_create1(EPOLL_CLOEXEC)                                       = 8
+mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 4, 0)           = 0x7f33efa74000
+mmap(NULL, 12288, PROT_READ, MAP_SHARED, 4, 0x1000)                = 0x7f33efa71000
+epoll_ctl(8, EPOLL_CTL_ADD, 4, {events=EPOLLIN, …})                = 0
+epoll_wait(8, [{events=EPOLLIN, …}], 1, -1)                        = 1
 ```
+
+</details>
 
 `PERF_COUNT_SW_BPF_OUTPUT` 을 여는 호출과 `output` 맵에 적는 호출이 없다. 맵(fd 4) 자체가 버퍼라서 `mmap()` 과 `epoll_ctl()` 도 fd 4 를 쓴다. kprobe 에 붙이는 세 줄은 그대로다.
 
@@ -117,11 +146,19 @@ bpftool prog dump xlated name hello     # 올라간 뒤의 명령어
 
 알게 된 것: 커널은 받은 명령어를 그대로 두지 않는다. 검증기가 맵에서 값을 찾는 부분을 더 빠른 코드로 바꾸면서 명령어 두 개를 더 넣었다.
 
-```
+<!-- term: img/ex1.svg | bpftool prog dump xlated name hello -->
+<img src="img/ex1.svg" alt="맵 조회 호출 뒤에 명령어 두 개가 더해진 바이트코드" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
   27: (85) call __htab_map_lookup_elem#381632   # 맵에서 항목을 찾는다
   28: (15) if r0 == 0x0 goto pc+1               # 더해진 명령어: 없으면 건너뛴다
   29: (07) r0 += 56                             # 더해진 명령어: 항목 안에서 값이 있는 곳으로 옮긴다
 ```
+
+</details>
 
 참고: 출력의 줄 수를 세면 49 가 나오지 않는다. `(18)` 로 시작하는 명령은 한 줄이지만 두 개로 센다.
 
@@ -137,24 +174,40 @@ strace -e trace=bpf bpftool map dump name config
 
 결과: 먼저 맵을 찾는다. 커널에 있는 맵 11개를 하나씩 돌면서 이름을 확인한다.
 
-```
-bpf(BPF_MAP_GET_NEXT_ID, {start_id=…, next_id=0 => …})        # 다음 맵의 번호(id)를 받는다
-bpf(BPF_MAP_GET_FD_BY_ID, {map_id=…})                         # 그 맵을 쓸 fd 를 받는다
-bpf(BPF_OBJ_GET_INFO_BY_FD, {info={bpf_fd=…}})                # 이름이 config 인지 확인한다
+<!-- term: img/ex2-find.svg | strace bpftool map dump name config — 맵 찾기 -->
+<img src="img/ex2-find.svg" alt="맵을 하나씩 돌며 이름을 확인하는 시스템 콜" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+bpf(BPF_MAP_GET_NEXT_ID, {start_id=…, next_id=0 => …}, 12)    # 다음 맵의 번호(id)를 받는다
+bpf(BPF_MAP_GET_FD_BY_ID, {map_id=…}, 12)                     # 그 맵을 쓸 fd 를 받는다
+bpf(BPF_OBJ_GET_INFO_BY_FD, {info={bpf_fd=…}}, 16)            # 이름이 config 인지 확인한다
 …                                                             # 맵마다 되풀이
-bpf(BPF_MAP_GET_NEXT_ID, {start_id=33, …})                    = -1 ENOENT   # 더 없다
+bpf(BPF_MAP_GET_NEXT_ID, {start_id=33, …}, 12)                = -1 ENOENT   # 더 없다
 ```
+
+</details>
 
 그다음 찾은 맵의 값을 읽는다. 맵마다 항목이 두 개(UID 0, 1001) 들어 있다.
 
-```
-bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, key=NULL, …})            = 0           # 첫 번째 key 를 받는다
-bpf(BPF_MAP_LOOKUP_ELEM, {map_fd=3, …})                       = 0           # 그 key 의 값을 읽는다
-bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, …})                      = 0           # 다음 key 를 받는다
-bpf(BPF_MAP_LOOKUP_ELEM, {map_fd=3, …})                       = 0           # 그 key 의 값을 읽는다
-bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, …})                      = -1 ENOENT   # 더 없다
+<!-- term: img/ex2-read.svg | strace bpftool map dump name config — 값 읽기 -->
+<img src="img/ex2-read.svg" alt="key 를 받고 값을 읽는 일을 되풀이하는 시스템 콜" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, key=NULL, …}, 24)        = 0           # 첫 번째 key 를 받는다
+bpf(BPF_MAP_LOOKUP_ELEM, {map_fd=3, …}, 32)                   = 0           # 그 key 의 값을 읽는다
+bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, …}, 24)                  = 0           # 다음 key 를 받는다
+bpf(BPF_MAP_LOOKUP_ELEM, {map_fd=3, …}, 32)                   = 0           # 그 key 의 값을 읽는다
+bpf(BPF_MAP_GET_NEXT_KEY, {map_fd=3, …}, 24)                  = -1 ENOENT   # 더 없다
 # 두 번째 config 맵도 map_fd=4 로 똑같이 읽는다
 ```
+
+</details>
 
 알게 된 것:
 
@@ -179,13 +232,21 @@ bpftool map update name config key hex e9 03 00 00 value hex 48 69 20 74 68 65 7
 
 결과: 바로 다음 명령부터 메시지가 바뀌었다.
 
-```
+<!-- term: img/ex3.svg | hello_config.py — pid · uid · command · message -->
+<img src="img/ex3.svg" alt="UID 1001 의 메시지가 Hi runner! 에서 Hi there 로 바뀐 출력" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
 4197 1001 sudo Hi runner!      # 바꾸기 전: sudo -u runner true
 4199 1 sudo Hello World        # sudo -u daemon true — 맵에 없는 UID 는 기본 메시지
 --- updated
 4207 1001 sudo Hi there        # 바꾼 뒤
 4209 1 sudo Hello World
 ```
+
+</details>
 
 알게 된 것: `hello` 는 실행될 때마다 맵을 새로 읽는다. 그래서 설정을 맵에 두면 프로그램을 다시 올리지 않고 동작을 바꿀 수 있다.
 
@@ -219,7 +280,13 @@ bpftool prog pin name hello /sys/fs/bpf/hi
 
 결과: 세 줄이 한 줄로 줄었다.
 
-```
+<!-- term: img/ex5.svg | 연결할 때의 시스템 콜 -->
+<img src="img/ex5.svg" alt="kprobe 는 세 줄, raw tracepoint 는 한 줄" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
 # kprobe
 perf_event_open({type=0x8, …}, -1, 0, -1, …)    = 7
 ioctl(7, PERF_EVENT_IOC_SET_BPF, 6)             = 0
@@ -228,6 +295,8 @@ ioctl(7, PERF_EVENT_IOC_ENABLE, 0)              = 0
 # raw tracepoint
 bpf(BPF_RAW_TRACEPOINT_OPEN, {raw_tracepoint={name="sys_enter", prog_fd=6}}, 16) = 7
 ```
+
+</details>
 
 알게 된 것:
 
@@ -241,16 +310,24 @@ bpf(BPF_RAW_TRACEPOINT_OPEN, {raw_tracepoint={name="sys_enter", prog_fd=6}}, 16)
 
 해보는 것: BPF link 는 "이 이벤트에 이 프로그램이 붙어 있다"를 나타내는 커널 객체다. 위의 예제는 link 를 만들지 않으므로, link 를 만드는 `opensnoop`(파일을 여는 프로세스를 보여 주는 도구)을 띄워 놓고 본다.
 
-```
+<!-- term: img/ex6.svg | bpftool link · prog -->
+<img src="img/ex6.svg" alt="link 17 이 프로그램 226 과 sys_enter_openat 의 연결임을 보여 주는 출력" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
 $ bpftool link list id 17
-17: perf_event  prog 226              # 프로그램 226 번이
+17: perf_event  prog 226                  # 프로그램 226 번이
 	tracepoint sys_enter_openat       # 이 이벤트에 붙어 있다
 	bpf_cookie 0
 	pids opensnoop(4285)              # opensnoop 이 갖고 있다
 
 $ bpftool prog list id 226
-226: tracepoint  name tracepoint__syscalls__sys_enter_openat  tag faeb442ee60dc635  gpl run_time_ns 112396 run_cnt 198
+226: tracepoint  name tracepoint__syscalls__sys_enter_openat  …  run_cnt 198
 ```
+
+</details>
 
 알게 된 것: link 에 적힌 `prog 226` 을 프로그램 목록에서 찾으면 실제로 그 프로그램이 나온다. link 하나를 보면 어느 이벤트에 어느 프로그램이 붙었는지 알 수 있다.
 
