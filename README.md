@@ -8,3 +8,4 @@
 | [ch02](ch02/) | BCC hello world, 해시 맵, perf·링 버퍼, 꼬리 호출, 연습 5개 |
 | [ch03](ch03/) | clang · bpftool 로 XDP 프로그램 컴파일, 올리기, 붙이기, 떼기, 내리기, 연습 4개 |
 | [ch04](ch04/) | strace 로 본 `bpf()` · `perf_event_open()` 호출, 맵 값 바꾸기, 프로그램과 link 핀 |
+| [ch05](ch05/) | `bpftool` 로 읽는 BTF, 맵을 만들 때 넘기는 타입 번호, `vmlinux.h`, BTFHub 커널 5.4 와 `task_struct` 위치 비교, 연습 2개 |
