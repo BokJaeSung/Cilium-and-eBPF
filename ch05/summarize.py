@@ -15,6 +15,7 @@ def read(name):
 
 env, lst, dump, dmap, dprog = read("env"), read("list"), read("dump"), read("dump_map"), read("dump_prog")
 pretty, raw, hdr, pad, st = read("pretty"), read("raw"), read("hdr"), read("pad"), read("strace_btf")
+hub = read("hub")
 ids = dict(re.findall(r"(\w+)=(\d+)", read("ids")))
 
 checks = [
@@ -30,6 +31,7 @@ checks = [
     ("커널 타입", "`task_struct` 의 `pid` 위치", "'pid'" in raw and "bits_offset=" in raw),
     ("헤더", "vmlinux.h 에 typedef 와 task_struct", "typedef __u32 u32;" in hdr and "struct task_struct {" in hdr),
     ("빈칸", "`number` 가 64비트째", "'number'" in pad and "bits_offset=64" in pad),
+    ("다른 커널", "BTFHub 의 5.4 커널 BTF 에서 `task_struct` 의 `pid`", "STRUCT 'task_struct'" in hub and "'pid'" in hub),
 ]
 ok = all(c[2] for c in checks)
 

@@ -78,6 +78,16 @@ run pad "clang -g -O2 -target bpf -c pad.bpf.c -o pad.bpf.o"
 run pad "bpftool btf dump file pad.bpf.o"
 run pad "pahole -C something pad.bpf.o"
 
+# 7. 다른 커널의 BTF — BTFHub 에서 받은 Ubuntu 20.04 커널 5.4 의 task_struct
+HUB=https://github.com/aquasecurity/btfhub-archive/raw/main/ubuntu/20.04/x86_64/5.4.0-91-generic.btf.tar.xz
+mkdir -p /tmp/btfhub && curl -fsSL "$HUB" -o /tmp/btfhub/k.tar.xz && tar -C /tmp/btfhub -xJf /tmp/btfhub/k.tar.xz
+OLD=$(ls /tmp/btfhub/*.btf | head -1)
+run hub "ls -l $OLD"
+run hub "bpftool btf dump file $OLD | grep -c '^\['"
+run hub "bpftool btf dump file $OLD | grep -E \"^\[[0-9]+\] STRUCT 'task_struct' \""
+TS2=$(bpftool btf dump file "$OLD" | grep -E "^\[[0-9]+\] STRUCT 'task_struct' " | head -1 | grep -oE '^\[[0-9]+\]' | tr -d '[]')
+run hub "bpftool btf dump file $OLD | awk '/^\[$TS2\] STRUCT/{s=1;print;next} s&&/^\[/{exit} s' | grep -E \"'(pid|tgid|comm|real_parent)' \""
+
 rm -f vmlinux.h pad.bpf.o
 sed -i -E 's/provjobd[0-9]*/(러너 에이전트)/g' "$OUT"/*.txt
 echo "lab done"
