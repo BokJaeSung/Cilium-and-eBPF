@@ -1,6 +1,6 @@
 # ch05 — BTF 와 vmlinux.h
 
-eBPF 프로그램과 맵이 커널에 함께 올리는 BTF 를 `bpftool` 로 읽는다. 맵을 만들 때 BTF 가 어떻게 넘어가는지 strace 로 보고, 커널의 BTF 로 `vmlinux.h` 를 만든다. 마지막으로 BTFHub 에서 받은 커널 5.4 의 BTF 와 `task_struct` 의 칸 위치를 비교한다.
+eBPF 프로그램과 맵이 커널에 함께 올리는 BTF 를 `bpftool` 로 읽는다. 맵을 만들 때 BTF 가 어떻게 넘어가는지 strace 로 보고, 커널의 BTF 로 `vmlinux.h` 를 만든다. 마지막으로 BTFHub 에서 받은 커널 5.4 의 BTF 와 `task_struct` 의 필드 위치를 비교한다.
 
 - 글: [Cilium & eBPF.05 BTF and vmlinux.h](https://kukie.tech/posts/cilium-ebpf-05/)
 - 워크플로: [`.github/workflows/ch05.yml`](../.github/workflows/ch05.yml)
@@ -29,7 +29,7 @@ bpftool: v7.5.0          (소스에서 빌드)
 | 파일 | 내용 |
 |---|---|
 | `hello_config.py` | 04 의 예제. `config` 맵(UID → 메시지)과 함께 BTF 를 올린다 |
-| `pad.bpf.c` | 1바이트 칸 뒤에 8바이트 칸을 둔 구조체. 빈칸(패딩)과 연습 2 에 쓴다 |
+| `pad.bpf.c` | 1바이트 필드 뒤에 8바이트 필드를 둔 구조체. 패딩과 연습 2 에 쓴다 |
 | `lab.sh` | 아래 순서를 한 번에 돌리고 단계마다 `out/<단계>.txt` 에 남긴다 |
 
 ## 실행 방법
@@ -87,7 +87,7 @@ $ bpftool btf dump id 97
 [1] TYPEDEF 'u32' type_id=2                                   # u32 → 2번
 [2] TYPEDEF '__u32' type_id=3                                 # __u32 → 3번
 [3] INT 'unsigned int' size=4 bits_offset=0 nr_bits=32 encoding=(none)
-[4] STRUCT 'user_msg_t' size=12 vlen=1                        # 12바이트, 칸 1개
+[4] STRUCT 'user_msg_t' size=12 vlen=1                        # 12바이트, 필드 1개
 	'message' type_id=6 bits_offset=0
 [5] INT 'char' size=1 bits_offset=0 nr_bits=8 encoding=SIGNED
 [6] ARRAY '(anon)' type_id=5 index_type_id=7 nr_elems=12      # char 12개
@@ -109,7 +109,7 @@ $ bpftool btf dump id 97
 알게 된 것:
 
 - BTF 는 같은 정의를 두 번 적지 않고 번호로 가리킨다. `u32` → `__u32` → `unsigned int` 처럼 기본 타입이 나올 때까지 따라가면 실제 모양이 나온다.
-- 들여쓴 줄은 새 타입이 아니라 위 구조체의 칸이다. 그래서 번호가 없다.
+- 들여쓴 줄은 새 타입이 아니라 위 구조체의 필드다. 그래서 번호가 없다.
 - 함수도 적힌다. `FUNC` 이 이름, `FUNC_PROTO` 가 받는 것과 돌려주는 것이다. 타입 0번은 따로 줄이 없고 `void` 를 뜻한다.
 - 57개 중 15번부터는 BCC 가 `config.lookup()` 같은 문법을 위해 만든 구조체와 함수 포인터다.
 
@@ -177,12 +177,12 @@ Found 1 element
 
 → 글: [05편 4.5 맵과 BTF](https://kukie.tech/posts/cilium-ebpf-05/#45-맵과-btf)
 
-## 5. 칸 사이의 빈칸
+## 5. 필드 사이의 패딩
 
 `pad.bpf.c` 의 구조체는 1바이트 `letter` 뒤에 8바이트 `number` 가 온다.
 
 <!-- term: img/pad.svg | bpftool btf dump file pad.bpf.o · pahole | bits_offset=64|XXX 7 bytes hole -->
-<img src="img/pad.svg" alt="number 가 64비트째에서 시작하고 pahole 이 7바이트 빈칸을 표시한다" width="880">
+<img src="img/pad.svg" alt="number 가 64비트째에서 시작하고 pahole 이 7바이트 패딩을 표시한다" width="880">
 
 <details>
 <summary>텍스트로 보기</summary>
@@ -206,9 +206,9 @@ struct something {
 
 </details>
 
-알게 된 것: 8바이트 정수는 8의 배수 위치에 놓여서 `letter` 뒤 7바이트가 빈다. 칸 크기만으로는 위치를 계산할 수 없고, 위치를 직접 적은 BTF 가 필요하다.
+알게 된 것: 8바이트 정수는 8의 배수 위치에 놓여서 `letter` 뒤 7바이트가 빈다. 필드 크기만으로는 위치를 계산할 수 없고, 위치를 직접 적은 BTF 가 필요하다.
 
-→ 글: [05편 4.4 칸 위치와 빈칸](https://kukie.tech/posts/cilium-ebpf-05/#44-칸-위치와-빈칸)
+→ 글: [05편 4.4 필드 위치와 패딩](https://kukie.tech/posts/cilium-ebpf-05/#44-필드-위치와-패딩)
 
 ## 6. 커널 BTF 와 vmlinux.h
 
@@ -237,7 +237,7 @@ $ bpftool btf dump file /sys/kernel/btf/vmlinux | awk … | grep -E "'(pid|tgid|
 
 </details>
 
-- `9f eb` 는 리틀엔디언으로 적힌 매직 `0xEB9F` 다. 헤더 길이 24(`0x18`), 타입 영역 4,318,884바이트(`0x41e6a4`), 문자열 영역 2,856,289바이트(`0x2b9561`)가 이어진다. 24 + 4,318,884 + 2,856,289 = 7,175,197 로 파일 크기와 같다.
+- `9f eb` 는 리틀엔디언으로 적힌 매직 `0xEB9F` 다. 헤더 길이 24(`0x18`), 타입 섹션 4,318,884바이트(`0x41e6a4`), 문자열 섹션 2,856,289바이트(`0x2b9561`)가 이어진다. 24 + 4,318,884 + 2,856,289 = 7,175,197 로 파일 크기와 같다.
 - `pid` 는 22144비트째, 곧 2768바이트째에 있다.
 
 이 BTF 를 C 로 바꾼 것이 `vmlinux.h` 다.
@@ -276,7 +276,7 @@ $ tail -4 vmlinux.h
 알게 된 것:
 
 - BTF 에 번호로 이어져 있던 `u32` → `__u32` → `unsigned int` 가 `typedef` 두 줄로 돌아온다.
-- 처음과 끝의 `#pragma` 가 그 사이의 모든 구조체에 `preserve_access_index` 를 붙인다. 이 헤더로 컴파일하면 구조체 칸에 접근할 때마다 재배치 기록이 남는다.
+- 처음과 끝의 `#pragma` 가 그 사이의 모든 구조체에 `preserve_access_index` 를 붙인다. 이 헤더로 컴파일하면 구조체 필드에 접근할 때마다 재배치 기록이 남는다.
 
 → 글: [05편 5.1 커널 BTF의 크기](https://kukie.tech/posts/cilium-ebpf-05/#51-커널-btf의-크기), [5.2 vmlinux.h 만들기](https://kukie.tech/posts/cilium-ebpf-05/#52-vmlinuxh-만들기)
 
@@ -312,12 +312,12 @@ $ bpftool btf dump file $OLD | awk … | grep -E "'(pid|tgid|comm|real_parent)' 
 
 | | 커널 7.0 | 커널 5.4 |
 |---|---|---|
-| `task_struct` 크기 · 칸 수 | 9,856바이트 · 270개 | 9,216바이트 · 213개 |
+| `task_struct` 크기 · 필드 수 | 9,856바이트 · 270개 | 9,216바이트 · 213개 |
 | `pid` | 22144비트 = 2768바이트째 | 17920비트 = 2240바이트째 |
 | `comm` | 26496비트 = 3312바이트째 | 21440비트 = 2680바이트째 |
 | 타입 번호 | 157510 | 146 (28322 도 있음) |
 
-알게 된 것: 커널 7.0 기준으로 컴파일한 `task->pid` 를 커널 5.4 에 그대로 올리면 528바이트 앞의 엉뚱한 칸을 읽는다. CO-RE 는 두 BTF 를 번호가 아니라 이름(`task_struct`, `pid`)으로 맞춰 이 숫자를 고친다.
+알게 된 것: 커널 7.0 기준으로 컴파일한 `task->pid` 를 커널 5.4 에 그대로 올리면 528바이트 앞의 엉뚱한 필드를 읽는다. CO-RE 는 두 BTF 를 번호가 아니라 이름(`task_struct`, `pid`)으로 맞춰 이 숫자를 고친다.
 
 → 글: [05편 3.2 local BTF와 target BTF](https://kukie.tech/posts/cilium-ebpf-05/#32-local-btf와-target-btf), [5.3 BTF가 없는 커널](https://kukie.tech/posts/cilium-ebpf-05/#53-btf가-없는-커널)
 
@@ -328,7 +328,7 @@ $ bpftool btf dump file $OLD | awk … | grep -E "'(pid|tgid|comm|real_parent)' 
 | 연습 | 확인하는 것 | 결과 |
 |---|---|---|
 | [1](#연습-1--btf-dump-map--prog-의-대상-고르기) | 맵과 프로그램을 여러 방법으로 골라도 같은 BTF 가 나오는지 | 같다. 프로그램의 BTF 는 BTF 전체 |
-| [2](#연습-2--o-파일과-올린-뒤의-btf) | `.o` 의 BTF 와 커널에 올린 뒤의 BTF 가 같은지 | 섹션 크기 두 칸만 다르다 |
+| [2](#연습-2--o-파일과-올린-뒤의-btf) | `.o` 의 BTF 와 커널에 올린 뒤의 BTF 가 같은지 | 섹션 크기 두 필드만 다르다 |
 | 3~6 | `bpftool -d prog load` 의 재배치, 다른 `vmlinux.h` 로 빌드, 섹션 이름 바꾸기 | 다음 편 |
 
 ### 연습 1 — btf dump map · prog 의 대상 고르기
@@ -432,7 +432,7 @@ $ diff ex2_file.txt ex2_prog.txt
 | | `.o` 파일 | 커널에 올린 뒤 |
 |---|---|---|
 | 타입 수 | 13 | 13 |
-| 타입 번호 · 이름 · 칸 위치 | — | 모두 같다 |
+| 타입 번호 · 이름 · 필드 위치 | — | 모두 같다 |
 | `DATASEC '.bss'` 의 `size` | 0 | 16 |
 | `DATASEC 'license'` 의 `size` | 0 | 4 |
 
