@@ -50,6 +50,23 @@ run pretty "bpftool map show pinned /sys/fs/bpf/nobtf"
 run pretty "bpftool map dump pinned /sys/fs/bpf/nobtf"
 rm -f /sys/fs/bpf/nobtf
 
+# 연습 1. btf dump map · prog — 대상을 고르는 여러 방법
+TAG=$(bpftool prog show name hello -j | json '["tag"]')
+bpftool map pin id $CFG /sys/fs/bpf/config
+bpftool prog pin id $PROG /sys/fs/bpf/hello
+for sel in "id $CFG" "name config" "pinned /sys/fs/bpf/config"; do
+  run ex1_map "bpftool btf dump map $sel | md5sum"
+done
+run ex1_map "bpftool btf dump map id $CFG kv"
+run ex1_map "bpftool btf dump map id $CFG all"
+for sel in "id $PROG" "name hello" "tag $TAG" "pinned /sys/fs/bpf/hello"; do
+  run ex1_prog "bpftool btf dump prog $sel | md5sum"
+done
+run ex1_prog "bpftool btf dump prog id $PROG | grep -c '^\['"
+run ex1_prog "bpftool btf dump id $BTF | md5sum"
+run ex1_prog "bpftool btf dump prog id $PROG format c | head -20"
+rm -f /sys/fs/bpf/config /sys/fs/bpf/hello
+
 pkill -TERM -P "$SP"; wait "$SP" 2>/dev/null; sleep 1
 grep -E '^bpf\(BPF_(BTF_LOAD|MAP_CREATE)' "$OUT/raw.strace" | sed -E 's/btf="[^"]*"/btf="…"/' > "$OUT/strace_btf.txt"
 rm -f "$OUT/raw.strace"
@@ -77,6 +94,17 @@ run hdr "tail -4 vmlinux.h"
 run pad "clang -g -O2 -target bpf -c pad.bpf.c -o pad.bpf.o"
 run pad "bpftool btf dump file pad.bpf.o"
 run pad "pahole -C something pad.bpf.o"
+
+# 연습 2. 같은 프로그램의 BTF — .o 파일과 커널에 올린 뒤
+run ex2 "bpftool prog load pad.bpf.o /sys/fs/bpf/pad"
+run ex2 "bpftool prog show pinned /sys/fs/bpf/pad"
+run ex2 "bpftool map show name pad.bss"
+bpftool btf dump file pad.bpf.o > "$OUT/ex2_file.txt"
+bpftool btf dump prog pinned /sys/fs/bpf/pad > "$OUT/ex2_prog.txt"
+run ex2 "grep -c '^\[' $OUT/ex2_file.txt $OUT/ex2_prog.txt"
+run ex2 "diff $OUT/ex2_file.txt $OUT/ex2_prog.txt"
+run ex2 "bpftool btf dump map name pad.bss"
+rm -f /sys/fs/bpf/pad
 
 # 7. 다른 커널의 BTF — BTFHub 에서 받은 Ubuntu 20.04 커널 5.4 의 task_struct
 HUB=https://github.com/aquasecurity/btfhub-archive/raw/main/ubuntu/20.04/x86_64/5.4.0-91-generic.btf.tar.xz

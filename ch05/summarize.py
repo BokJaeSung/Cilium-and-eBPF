@@ -16,6 +16,12 @@ def read(name):
 env, lst, dump, dmap, dprog = read("env"), read("list"), read("dump"), read("dump_map"), read("dump_prog")
 pretty, raw, hdr, pad, st = read("pretty"), read("raw"), read("hdr"), read("pad"), read("strace_btf")
 hub = read("hub")
+x1m, x1p, x2 = read("ex1_map"), read("ex1_prog"), read("ex2")
+
+def same_md5(t):
+    h = re.findall(r"^([0-9a-f]{32})", t, re.M)
+    return len(h) >= 3 and len(set(h)) == 1
+
 ids = dict(re.findall(r"(\w+)=(\d+)", read("ids")))
 
 checks = [
@@ -31,6 +37,8 @@ checks = [
     ("커널 타입", "`task_struct` 의 `pid` 위치", "'pid'" in raw and "bits_offset=" in raw),
     ("헤더", "vmlinux.h 에 typedef 와 task_struct", "typedef __u32 u32;" in hdr and "struct task_struct {" in hdr),
     ("빈칸", "`number` 가 64비트째", "'number'" in pad and "bits_offset=64" in pad),
+    ("연습 1", "맵·프로그램을 id · name · tag · pinned 로 골라도 같은 BTF", same_md5(x1m) and len(set(re.findall(r"^([0-9a-f]{32})", x1p, re.M))) <= 2 and x1p.count("md5sum") >= 5),
+    ("연습 2", ".o 와 커널에 올린 뒤의 BTF 비교", "$ diff" in x2 and "STRUCT 'something'" in read("ex2_prog")),
     ("다른 커널", "BTFHub 의 5.4 커널 BTF 에서 `task_struct` 의 `pid`", "STRUCT 'task_struct'" in hub and "'pid'" in hub),
 ]
 ok = all(c[2] for c in checks)
@@ -44,7 +52,7 @@ md += [f"| {a} | {b} | {'✅' if c else '❌'} |" for a, b, c in checks]
 md += ["", "## 대표 출력\n"]
 for name, text, n in (("목록", lst, 40), ("BTF 전체", dump, 120), ("맵 하나", dmap, 20), ("프로그램 하나", dprog, 30),
                       ("맵 출력", pretty, 40), ("시스템 콜", st, 10), ("커널 BTF", raw, 30), ("vmlinux.h", hdr, 40),
-                      ("빈칸", pad, 40)):
+                      ("빈칸", pad, 40), ("연습 1 맵", x1m, 40), ("연습 1 프로그램", x1p, 40), ("연습 2", x2, 60)):
     lines = [l[:300] for l in text.splitlines() if l.strip()][:n]
     md.append(f"### {name}\n\n```\n" + "\n".join(lines) + "\n```\n")
 (out / "summary.md").write_text("\n".join(md))

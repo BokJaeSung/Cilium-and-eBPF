@@ -3,7 +3,7 @@ name: ch05 — BTF and vmlinux.h
 on:
   workflow_dispatch:
   push:
-    paths: ["ch05/*.py", "ch05/*.c", "ch05/lab.sh", ".github/workflows/ch05.yml"]
+    paths: ["ch05/*.py", "ch05/*.c", "ch05/lab.sh", "ch05/summarize.py", ".github/workflows/ch05.yml"]
 
 permissions:
   contents: read
