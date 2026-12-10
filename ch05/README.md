@@ -2,7 +2,9 @@
 
 eBPF 프로그램과 맵이 커널에 함께 올리는 BTF 를 `bpftool` 로 읽는다. 맵을 만들 때 BTF 가 어떻게 넘어가는지 strace 로 보고, 커널의 BTF 로 `vmlinux.h` 를 만든다. 마지막으로 BTFHub 에서 받은 커널 5.4 의 BTF 와 `task_struct` 의 필드 위치를 비교한다.
 
-- 글: [Cilium & eBPF.05 BTF and vmlinux.h](https://kukie.tech/posts/cilium-ebpf-05/)
+장의 뒷부분(libbpf 로 만든 CO-RE 프로그램, skeleton, 연습 3~6)은 [`libbpf/`](libbpf/README.md) 에 따로 있다.
+
+- 글: [Cilium & eBPF.05 BTF and vmlinux.h](https://kukie.tech/posts/cilium-ebpf-05/) · 뒷부분 [06 CO-RE Programs with libbpf](https://kukie.tech/posts/cilium-ebpf-06/)
 - 워크플로: [`.github/workflows/ch05.yml`](../.github/workflows/ch05.yml)
 - 실행 기록
   - 1~7: [Actions run 48294120683](https://github.com/BokJaeSung/Cilium-and-eBPF/actions/runs/48294120683) — 커널 `7.0.0-1018-aws`
@@ -31,6 +33,7 @@ bpftool: v7.5.0          (소스에서 빌드)
 | `hello_config.py` | 04 의 예제. `config` 맵(UID → 메시지)과 함께 BTF 를 올린다 |
 | `pad.bpf.c` | 1바이트 필드 뒤에 8바이트 필드를 둔 구조체. 패딩과 연습 2 에 쓴다 |
 | `lab.sh` | 아래 순서를 한 번에 돌리고 단계마다 `out/<단계>.txt` 에 남긴다 |
+| [`libbpf/`](libbpf/README.md) | libbpf 와 CO-RE 로 다시 만든 `hello-buffer-config`, skeleton, 연습 3~6. 워크플로 `ch05-libbpf.yml` |
 
 ## 실행 방법
 

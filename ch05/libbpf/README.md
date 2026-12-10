@@ -286,23 +286,53 @@ No FD
 
 | 연습 | 확인하는 것 | 결과 |
 |---|---|---|
-| 3 | `bpftool -d prog load` 의 재배치 로그 | CO-RE 재배치 3건, 모두 `pt_regs.di` 112 → 112 |
+| 3 | `bpftool -d prog load` 의 디버그 출력 | 섹션 · 라이선스 · 맵 정의 → 재배치(CO-RE 3건) → 검증(명령 71개) |
 | 4 | 커널 5.4 의 `vmlinux.h` 로 빌드해 커널 7.0 에 로드 | `pid` 2240 → 2768 등 세 명령이 고쳐진다 |
 | 5 | UID 별 메시지를 사용자 쪽에서 넣기 | root 는 `Hey root!`, 러너 계정은 `Hi runner!` |
-| 6 | 섹션 이름 바꾸기, kprobe 직접 붙이기 | 모르는 이름은 로드 실패, `SEC("kprobe")` 는 직접 붙이면 동작 |
+| 6 | 섹션 이름 바꾸기, kprobe 직접 붙이기 | 모르는 이름은 로드 실패, `SEC("kprobe")` 는 직접 붙이면 `execve` · `mkdir` 어디든 동작 |
 
-### 연습 3 — 재배치 로그
+### 연습 3 — bpftool -d 의 디버그 출력
 
-해보는 것: `bpftool -d` 로 `hello-buffer-config.bpf.o` 를 올리고 libbpf 의 로그에서 재배치 줄만 본다.
+해보는 것: `bpftool -d` 로 `hello-buffer-config.bpf.o` 를 올린다. libbpf 의 로그와 검증기 로그가 합쳐 334줄이 나온다. 앞에서부터 단계별로 나눠 본다.
 
-<!-- term: img/ex3.svg | bpftool -d prog load — 재배치 줄만 | against '\w+'|found 3 CO-RE relocations|struct pt_regs\.di -->
-<img src="img/ex3.svg" alt="bpftool -d prog load — 재배치 줄만" width="880">
+① 섹션을 읽고 라이선스를 확인하고, `.maps` 섹션의 맵 정의를 BTF 에서 읽는다.
+
+<!-- term: img/ex3a.svg | bpftool -d — 섹션 · 라이선스 · 맵 정의 | license of .*|found max_entries = 10240|section\(\d+\) \S+ -->
+<img src="img/ex3a.svg" alt="bpftool -d — 섹션 · 라이선스 · 맵 정의" width="880">
 
 <details>
 <summary>텍스트로 보기</summary>
 
 ```text
 $ bpftool -d prog load hello-buffer-config.bpf.o /sys/fs/bpf/hello 2> debug.txt
+$ head -30 debug.txt | grep -E 'section|license|found'
+libbpf: elf: section(3) ksyscall/execve, size 792, link 0, flags 6, type=1
+libbpf: elf: section(5) .data, size 12, link 0, flags 3, type=1
+libbpf: elf: section(6) license, size 13, link 0, flags 3, type=1
+libbpf: license of hello-buffer-config.bpf.o is Dual BSD/GPL
+libbpf: elf: section(7) .maps, size 56, link 0, flags 3, type=1
+libbpf: elf: section(8) .BTF, size 2308, link 0, flags 0, type=1
+libbpf: elf: section(10) .BTF.ext, size 668, link 0, flags 0, type=1
+libbpf: map 'output': found type = 4.
+libbpf: map 'output': found key_size = 4.
+libbpf: map 'output': found value_size = 4.
+libbpf: map 'my_config': found type = 1.
+libbpf: map 'my_config': found key [12], sz = 4.
+libbpf: map 'my_config': found value [16], sz = 12.
+libbpf: map 'my_config': found max_entries = 10240.
+```
+
+</details>
+
+② 재배치. 맵 fd 를 넣을 자리와 CO-RE 로 고칠 자리가 따로 나온다.
+
+<!-- term: img/ex3.svg | bpftool -d — 재배치 | against '\w+'|found 3 CO-RE relocations|struct pt_regs\.di -->
+<img src="img/ex3.svg" alt="bpftool -d prog load — 재배치 줄만" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
 $ wc -l < debug.txt
 334
 $ grep -E 'CO-RE|relo #|patched' debug.txt
@@ -327,14 +357,50 @@ CO-RE relocating [22] struct pt_regs: found target candidate [148138] struct pt_
 
 </details>
 
-결과: 맵 재배치 6건과 CO-RE 재배치 3건이 따로 나온다.
+③ 커널 검증기가 명령을 하나씩 따라가며 레지스터 상태를 적는다. 끝에 검증한 명령 수가 나온다.
+
+<!-- term: img/ex3c.svg | bpftool -d — 검증기 로그 | processed \d+ insns|r1 = 112|\+112\) -->
+<img src="img/ex3c.svg" alt="bpftool -d — 검증기 로그" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+$ sed -n '/BEGIN PROG LOAD/,/END PROG/p' debug.txt
+…  (앞부분은 명령마다 살아 있는 레지스터 목록)
+0: R1=ctx() R10=fp0
+; int BPF_KPROBE_SYSCALL(hello, const char *pathname) @ hello-buffer-config.bpf.c:32
+0: (bf) r6 = r1                       ; R1=ctx() R6=ctx()
+1: (18) r1 = 0xff71f88bc26a2000       ; R1=map_value(map=hello_b.kconfig,ks=4,vs=1)
+3: (71) r1 = *(u8 *)(r1 +0)           ; R1=1
+4: (15) if r1 == 0x0 goto pc+43
+5: (b7) r1 = 112                      ; R1=112
+6: (79) r3 = *(u64 *)(r6 +112)        ; R3=scalar() R6=ctx()
+7: (0f) r3 += r1                      ; R1=112 R3=scalar()
+8: (bf) r1 = r10                      ; R1=fp0 R10=fp0
+9: (07) r1 += -56                     ; R1=fp-56
+10: (b7) r2 = 8                       ; R2=8
+11: (85) call bpf_probe_read_kernel#113
+…
+97: safe
+verification time 334 usec
+stack depth 56 max 64
+insns processed 71
+processed 71 insns (limit 1000000) max_states_per_insn 1 total_states 5 peak_states 5 mark_read 0
+-- END PROG LOAD LOG --
+```
+
+</details>
+
+결과: 섹션 → 라이선스 → 맵 정의 → 맵 생성 → 재배치 → 검증 순서로 진행된다. 맵 재배치 6건과 CO-RE 재배치 3건이 따로 나오고, 검증기는 명령 71개를 처리했다.
 
 알게 된 것:
 
-- `hello()` 는 커널 구조체를 직접 읽지 않지만, `BPF_KPROBE_SYSCALL` 이 `pt_regs` 를 두 번 거쳐 `pathname` 을 꺼내면서 CO-RE 재배치가 생겼다.
-- 같은 커널에서 빌드하고 올렸으므로 `112 -> 112` 로 바뀌는 것이 없다.
+- `found max_entries = 10240` 은 맵 정의를 BTF 에서 읽은 결과다. `__uint(max_entries, 10240)` 이 배열 크기로 타입에 들어간 것을 libbpf 가 되읽는다.
+- `hello()` 는 커널 구조체를 직접 읽지 않지만, `BPF_KPROBE_SYSCALL` 이 `pt_regs` 를 두 번 거쳐 `pathname` 을 꺼내면서 CO-RE 재배치가 생겼다. 같은 커널에서 빌드하고 올렸으므로 `112 -> 112` 로 바뀌는 것이 없다.
+- 검증기 로그의 5~7번 명령(`r1 = 112`, `*(u64 *)(r6 +112)`)이 재배치로 고친 바로 그 자리다.
 
-→ 글: [06편 4.3 재배치 로그](https://kukie.tech/posts/cilium-ebpf-06/#43-재배치-로그)
+→ 글: [06편 4.3 재배치 로그](https://kukie.tech/posts/cilium-ebpf-06/#43-재배치-로그), [2.2 맵 정의](https://kukie.tech/posts/cilium-ebpf-06/#22-맵-정의)
 
 ### 연습 4 — 다른 커널의 vmlinux.h 로 빌드
 
@@ -443,10 +509,38 @@ $ sudo ./manual-attach hello-kprobe.bpf.o __x64_sys_execve
 section "kprobe" → type kprobe
 attached kprobe to __x64_sys_execve
 ready
-3622   0      bash             /usr/bin/true    Hello World
+4123   0      bash             /usr/bin/true    Hello World
 ```
 
 </details>
+
+책은 여기서 한 걸음 더, 원하는 이벤트를 골라 직접 붙여 보라고 한다. 같은 `.o` 를 `mkdir` 시스템 콜에 붙였다. `mkdir(pathname, mode)` 도 첫 인자가 경로라 `hello()` 를 고치지 않고 그대로 쓴다.
+
+<!-- term: img/mkdir.svg | manual-attach — mkdir 에 붙이기 | attached kprobe to __x64_sys_mkdir|/tmp/ebpf-ex6\S* -->
+<img src="img/mkdir.svg" alt="manual-attach — mkdir 에 붙이기" width="880">
+
+<details>
+<summary>텍스트로 보기</summary>
+
+```text
+$ sudo ./manual-attach hello-kprobe.bpf.o __x64_sys_mkdir &
+$ mkdir /tmp/ebpf-ex6; sudo -u runner mkdir /tmp/ebpf-ex6-u
+section "kprobe" → type kprobe
+attached kprobe to __x64_sys_mkdir
+ready
+4130   0      mkdir            /tmp/ebpf-ex6    Hello World
+4132   1001   mkdir            /tmp/ebpf-ex6-u  Hello World
+```
+
+</details>
+
+결과: 모르는 이름 `bokjaesung` 은 프로그램 종류를 정하지 못해 로드 전에 실패한다. `SEC("kprobe")` 는 종류만 정해지고 연결 지점이 없어, 함수 이름을 넘겨 직접 붙이면 `execve` 에도 `mkdir` 에도 붙는다.
+
+알게 된 것:
+
+- 섹션 이름의 앞부분은 프로그램 종류, 슬래시 뒤는 연결 지점이다. `ksyscall/execve` 는 둘 다 정하므로 skeleton 의 `__attach()` 가 알아서 붙인다.
+- 연결 지점을 코드에서 정하면 같은 `.o` 를 여러 곳에 붙일 수 있다. 이름은 CPU 에 맞춘 커널 함수 이름(`__x64_sys_mkdir`)을 직접 적어야 한다. `ksyscall/` 이 해 주던 일이다.
+- 다른 사용자(uid 1001)의 `mkdir` 도 잡혔다. 메시지는 둘 다 `Hello World` 다. 이 프로그램은 `my_config` 맵에 uid 별 메시지를 넣어야 바뀐다(연습 5).
 
 → 글: [06편 2.3 섹션 이름과 hello()](https://kukie.tech/posts/cilium-ebpf-06/#23-섹션-이름과-hello), [5.4 연결](https://kukie.tech/posts/cilium-ebpf-06/#54-연결)
 
