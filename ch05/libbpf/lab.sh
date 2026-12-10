@@ -70,7 +70,8 @@ cp vmlinux.h k70/vmlinux.h
 bpftool btf dump file /tmp/btfhub/5.4.0-91-generic.btf format c > k54/vmlinux.h
 run ex4 "head -6 k54/vmlinux.h"
 for k in k70 k54; do
-  run ex4 "clang $CF -I$k -c core_pid.bpf.c -o core_pid.$k.o"
+  cp core_pid.bpf.c $k/   # "vmlinux.h" 는 소스 옆에서 먼저 찾으므로 헤더 폴더 안에서 빌드
+  run ex4 "clang $CF -c $k/core_pid.bpf.c -o core_pid.$k.o 2>&1 | grep -v -E 'warning|^ *[0-9]* *\\||^ *\\^|warnings? generated'"
   run ex4 "llvm-objdump -d core_pid.$k.o | grep -E '\+= |call'"
 done
 for k in k70 k54; do
