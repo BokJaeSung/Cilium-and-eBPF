@@ -400,7 +400,7 @@ processed 71 insns (limit 1000000) max_states_per_insn 1 total_states 5 peak_sta
 - `hello()` 는 커널 구조체를 직접 읽지 않지만, `BPF_KPROBE_SYSCALL` 이 `pt_regs` 를 두 번 거쳐 `pathname` 을 꺼내면서 CO-RE 재배치가 생겼다. 같은 커널에서 빌드하고 올렸으므로 `112 -> 112` 로 바뀌는 것이 없다.
 - 검증기 로그의 5~7번 명령(`r1 = 112`, `*(u64 *)(r6 +112)`)이 재배치로 고친 바로 그 자리다.
 
-→ 글: [06편 4.3 재배치 로그](https://kukie.tech/posts/cilium-ebpf-06/#43-재배치-로그), [2.2 맵 정의](https://kukie.tech/posts/cilium-ebpf-06/#22-맵-정의)
+→ 글: [06편 4.3 relocation 로그](https://kukie.tech/posts/cilium-ebpf-06/#43-relocation-로그), [2.2 맵 정의](https://kukie.tech/posts/cilium-ebpf-06/#22-맵-정의)
 
 ### 연습 4 — 다른 커널의 vmlinux.h 로 빌드
 
