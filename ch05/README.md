@@ -323,13 +323,13 @@ $ bpftool btf dump file $OLD | awk … | grep -E "'(pid|tgid|comm|real_parent)' 
 
 ## 8. 연습
 
-연습 1, 2 는 BTF 를 읽는 것이라 이번에 했다. 연습 3~6 은 libbpf 로 만든 CO-RE 프로그램(`hello-buffer-config.bpf.o`)이 있어야 해서 다음 편의 실습과 함께 한다.
+연습 1, 2 는 BTF 를 읽는 것이라 이번에 했다. 연습 3~6 은 libbpf 로 만든 CO-RE 프로그램(`hello-buffer-config.bpf.o`)이 있어야 해서 [`libbpf/`](libbpf/README.md#7-연습-36) 에서 했다.
 
 | 연습 | 확인하는 것 | 결과 |
 |---|---|---|
 | [1](#연습-1--btf-dump-map--prog-의-대상-고르기) | 맵과 프로그램을 여러 방법으로 골라도 같은 BTF 가 나오는지 | 같다. 프로그램의 BTF 는 BTF 전체 |
 | [2](#연습-2--o-파일과-올린-뒤의-btf) | `.o` 의 BTF 와 커널에 올린 뒤의 BTF 가 같은지 | 섹션 크기 두 필드만 다르다 |
-| 3~6 | `bpftool -d prog load` 의 재배치, 다른 `vmlinux.h` 로 빌드, 섹션 이름 바꾸기 | 다음 편 |
+| [3~6](libbpf/README.md#7-연습-36) | `bpftool -d prog load` 의 재배치, 다른 `vmlinux.h` 로 빌드, 섹션 이름 바꾸기 | 5.4 헤더로 빌드한 `.o` 의 `pid` 2240 이 로드할 때 2768 로 고쳐진다 |
 
 ### 연습 1 — btf dump map · prog 의 대상 고르기
 
