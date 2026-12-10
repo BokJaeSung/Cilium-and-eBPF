@@ -30,6 +30,7 @@ checks = [
     ("고정 맵", "find-map 이 findme 를 찾음", "Name: findme" in R["findmap"] and "No FD" in R["findmap"]),
     ("연습 6", "모르는 섹션 이름은 로드 실패", "bokjaesung" in R["ex6"] and re.search(r"missing BPF prog type|failed|error", R["ex6"], re.I) is not None),
     ("연습 6", "kprobe 를 직접 붙여 이벤트 수신", "attached kprobe" in R["ex6"] and "/usr/bin/true" in R["ex6"]),
+    ("연습 6", "고른 이벤트(mkdir)에 붙여 경로 수신", "attached kprobe to __x64_sys_mkdir" in R["ex6"] and "/tmp/ebpf-ex6" in R["ex6"]),
 ]
 ok = all(c[2] for c in checks)
 

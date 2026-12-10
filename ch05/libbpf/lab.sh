@@ -125,6 +125,11 @@ run ex6 "clang $CF -DPROG_SEC='\"kprobe\"' -c hello-buffer-config.bpf.c -o hello
 ./manual-attach hello-kprobe.bpf.o __x64_sys_execve > "$OUT/run_manual.txt" 2>&1 & P=$!
 wait_ready "$OUT/run_manual.txt"; trig /usr/bin/true; wait $P
 run ex6 "grep -E 'section|attached|ready|/usr/bin/true' $OUT/run_manual.txt"
+# 연습 6 뒷부분 — 내가 고른 이벤트: mkdir 시스템 콜. pathname 이 첫 인자라 같은 프로그램이 그대로 읽는다
+./manual-attach hello-kprobe.bpf.o __x64_sys_mkdir > "$OUT/run_mkdir.txt" 2>&1 & P=$!
+wait_ready "$OUT/run_mkdir.txt"; trig mkdir /tmp/ebpf-ex6; trig sudo -u "$U" mkdir /tmp/ebpf-ex6-u; wait $P
+rmdir /tmp/ebpf-ex6 /tmp/ebpf-ex6-u 2>/dev/null
+run ex6 "grep -E 'section|attached|ready|ebpf-ex6' $OUT/run_mkdir.txt"
 
 rm -rf vmlinux.h k54 k70 *.o *.skel.h hello-buffer-config find-map manual-attach
 sed -i -E 's/provjobd[0-9]*/(러너 에이전트)/g' "$OUT"/*.txt
