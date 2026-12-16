@@ -124,6 +124,19 @@ int xdp_hello(struct xdp_md *ctx)
 #ifdef XDP_UID
 	bpf_printk("uid %d", bpf_get_current_uid_gid() & 0xFFFFFFFF);
 #endif
+#ifdef XDP_COMM
+	char comm[16];
+	bpf_get_current_comm(&comm, sizeof(comm));
+	bpf_printk("comm %s", comm);
+#endif
+#ifdef XDP_TASK
+	bpf_printk("task %lx", bpf_get_current_task());
+#endif
+#ifdef XDP_PRU
+	char buf[8];
+	bpf_probe_read_user(&buf, sizeof(buf), (void *)0x1000);
+	bpf_printk("user %s", buf);
+#endif
 
 #ifdef LOOP_OK
 #pragma clang loop unroll(disable)

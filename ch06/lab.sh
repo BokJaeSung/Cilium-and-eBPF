@@ -47,6 +47,12 @@ v xdp_pid -DXDP_PID
 run helper "tailog xdp_pid 6"
 v xdp_uid -DXDP_UID
 run helper "tailog xdp_uid 6"
+v xdp_comm -DXDP_COMM
+run helper "tailog xdp_comm 6"
+v xdp_task -DXDP_TASK
+run helper "tailog xdp_task 6"
+v xdp_pru -DXDP_PRU
+run helper "tailog xdp_pru 6"
 
 # 2. 헬퍼 인자
 v bad_map_arg -DBAD_MAP_ARG
@@ -88,7 +94,9 @@ run loop "llvm-objdump -d --no-show-raw-insn v_loop_ok.o | awk '/<xdp_hello>:/{s
 run loop "llvm-objdump -d --no-show-raw-insn v_loop_ok.o | awk '/<xdp_hello>:/{s=1} s' | grep -E 'goto|call'"
 bpftool -d prog load v_loop_ok.o /sys/fs/bpf/v_loop_ok > "$OUT/v_loop_ok_d.txt" 2>&1; rm -f /sys/fs/bpf/v_loop_ok
 run loop "grep -c 'call bpf_trace_printk' $OUT/v_loop_ok_d.txt"
-run loop "awk '/xdp_hello/{s=1} s' $OUT/v_loop_ok_d.txt | grep -m3 -B4 'call bpf_trace_printk'"
+awk "/prog 'xdp_hello': -- BEGIN/{s=1} /-- END PROG LOAD LOG/{if(s)exit} s" "$OUT/v_loop_ok_d.txt" > "$OUT/v_loop_ok_xdp.txt"
+run loop "grep -E '^(5: \\(bf\\) r3 = r7|11: \\(15\\)|12: \\(05\\)|13: )' $OUT/v_loop_ok_xdp.txt | head -24"
+run loop "grep -c '^5: (bf) r3 = r7' $OUT/v_loop_ok_xdp.txt"
 run loop "grep -E '^processed ' $OUT/v_loop_ok_d.txt"
 v loop_unroll -DLOOP_UNROLL
 run loop "llvm-objdump -d --no-show-raw-insn v_loop_unroll.o | awk '/<xdp_hello>:/{s=1} s' | grep -cE '^ +[0-9]+:'"
