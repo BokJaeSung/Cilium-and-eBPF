@@ -53,6 +53,10 @@ int hello(void *ctx)
 	uid = bpf_get_current_uid_gid() & 0xFFFFFFFF;
 	data.uid = uid;
 
+#ifdef KP_XDP_HELPER
+	bpf_xdp_adjust_head(ctx, 0);                // XDP 전용 헬퍼를 kprobe 에서
+#endif
+
 #ifdef BAD_MAP_ARG
 	p = bpf_map_lookup_elem(&data, &uid);       // 맵 자리에 스택 주소
 #else
@@ -131,6 +135,9 @@ int xdp_hello(struct xdp_md *ctx)
 #endif
 #ifdef XDP_TASK
 	bpf_printk("task %lx", bpf_get_current_task());
+#endif
+#ifdef XDP_SIGNAL
+	bpf_send_signal(9);                         // 추적 전용 헬퍼를 XDP 에서
 #endif
 #ifdef XDP_PRU
 	char buf[8];

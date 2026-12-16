@@ -29,7 +29,7 @@ R = {n: read(n) for n in groups}
 checks = [
     ("기본", "통과하는 프로그램과 processed 줄", loaded("base") and "processed" in R["base"]),
     ("흐름 그래프", "xlated visual 로 dot 출력", "digraph" in (out / "hello.dot").read_text(errors="replace") if (out / "hello.dot").exists() else False),
-    ("헬퍼", "XDP 에서 추적용 헬퍼 호출 거부", rejected("xdp_comm") or rejected("xdp_task") or rejected("xdp_pru")),
+    ("헬퍼", "종류가 다른 헬퍼 호출 거부 (send_signal@XDP, xdp_adjust_head@kprobe)", rejected("xdp_signal") and rejected("kp_xdp")),
     ("인자", "맵 자리에 스택 주소를 넘기면 거부", rejected("bad_map_arg")),
     ("라이선스", "GPL 아닌 라이선스로 GPL 헬퍼 호출 거부", rejected("license")),
     ("패킷", "data_end 를 옮기면 거부", rejected("pkt_end")),

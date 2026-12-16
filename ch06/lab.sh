@@ -53,6 +53,10 @@ v xdp_task -DXDP_TASK
 run helper "tailog xdp_task 6"
 v xdp_pru -DXDP_PRU
 run helper "tailog xdp_pru 6"
+v xdp_signal -DXDP_SIGNAL
+run helper "tailog xdp_signal 6"
+v kp_xdp -DKP_XDP_HELPER
+run helper "tailog kp_xdp 6"
 
 # 2. 헬퍼 인자
 v bad_map_arg -DBAD_MAP_ARG
