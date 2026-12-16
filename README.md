@@ -10,3 +10,4 @@
 | [ch04](ch04/) | strace 로 본 `bpf()` · `perf_event_open()` 호출, 맵 값 바꾸기, 프로그램과 link 핀 |
 | [ch05](ch05/) | `bpftool` 로 읽는 BTF, 맵을 만들 때 넘기는 타입 번호, `vmlinux.h`, BTFHub 커널 5.4 와 `task_struct` 위치 비교, 연습 2개 |
 | [ch05/libbpf](ch05/libbpf/) | libbpf · CO-RE 로 다시 만든 `hello-buffer-config`, 컴파일 옵션, skeleton, 커널 5.4 헤더로 빌드해 재배치 확인, 연습 4개(3~6) |
+| [ch06](ch06/) | 검증기 규칙을 하나씩 어긴 로드와 검증기 로그 — 헬퍼, 인자, 라이선스, 패킷 · 배열 범위, NULL, 컨텍스트, 루프, 반환값, 닿지 않는 명령, 연습 4개 |
