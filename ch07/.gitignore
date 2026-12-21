@@ -1,0 +1,6 @@
+out/
+vmlinux.h
+*.o
+*.skel.h
+hello
+book
