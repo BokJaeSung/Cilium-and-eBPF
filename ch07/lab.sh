@@ -55,6 +55,9 @@ run attach "bpftool prog show | grep -E '^[0-9]+: ' | awk '{print \$2, \$4}'"
 run attach "bpftool perf show"
 run attach "bpftool prog show | grep -A1 -E 'name (kprobe_sys_execve|kprobe_do_execve|fentry_execve|tp_sys_enter_execve|tp_btf_exec|raw_tp_exec)' | grep -oE 'name [a-z_]+|run_cnt [0-9]+' | paste - -"
 run attach "grep -oE 'tp_execve: .*' $T/trace | sort | uniq -c | head"
+run tpmiss "bpftool prog show name tp_sys_enter_execve | head -1"
+run tpmiss "bpftool prog show name kprobe_sys_execve | head -1"
+run tpmiss "bpftool prog show | grep -E '^[0-9]+: tracepoint' | head"
 run attach "bpftool link show | grep -E '^[0-9]+: '"
 run attach "grep -c bpf_trampoline /proc/kallsyms"
 run attach "grep bpf_trampoline /proc/kallsyms | awk '{print \$2, \$3, \$4}' | head -3"
@@ -63,6 +66,15 @@ run hello "grep -E '^ready|/bin/true|/usr/bin/id' $OUT/hello_run.txt | head -20"
 run ex1 "grep -c 'BPF_PROG_LOAD' $OUT/strace_full.txt"
 run ex1 "perl -ne 'next unless /BPF_PROG_LOAD/; my @f; for my \$k (qw(prog_type prog_name expected_attach_type)) { push @f, \$1 if /(\$k=[^,]+)/ } print join(\" \", @f), (/= (-?\d+)/ ? \" -> \$1\" : \"\"), \"\\n\"' $OUT/strace_full.txt | grep -v 'prog_name=\"\"'"
 run ex1 "grep -E 'BPF_RAW_TRACEPOINT_OPEN|BPF_LINK_CREATE' $OUT/strace_full.txt | grep -oE 'BPF_[A-Z_]+, \\{[^}]*\\}' | cut -c1-160"
+
+# 2-1. 같은 tracepoint 를 tracefs 로 켜면 실행마다 기록되나
+trace_clear
+echo 1 > $T/events/syscalls/sys_enter_execve/enable
+trig; sleep 0.5
+echo 0 > $T/events/syscalls/sys_enter_execve/enable
+run tpmiss "grep -c 'sys_execve(' $T/trace"
+run tpmiss "grep -oE 'sys_execve\\(filename: [0-9a-f]+' $T/trace | head -3"
+run tpmiss "grep -cE '^ *(true|ls|id|bash)-' $T/trace"
 
 # 3. 연습 2: 하나만 로드
 ./hello tp_sys_enter_execve > "$OUT/one_run.txt" 2>&1 &

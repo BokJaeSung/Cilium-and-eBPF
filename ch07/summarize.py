@@ -13,7 +13,7 @@ def read(name):
     return p.read_text(errors="replace") if p.exists() else ""
 
 
-groups = ["kallsyms", "msext", "book", "execveat", "hello", "attach", "ex1", "ex2", "tpbtf", "ex3", "ex3_old", "ex4", "ex5", "atype", "helpers"]
+groups = ["kallsyms", "msext", "book", "execveat", "hello", "attach", "tpmiss", "ex1", "ex2", "tpbtf", "ex3", "ex3_old", "ex4", "ex5", "atype", "helpers"]
 R = {n: read(n) for n in groups}
 types = set(re.findall(r"prog_type=BPF_PROG_TYPE_([A-Z_]+)", R["ex1"]))
 msgs = set(re.findall(r"(sys_execve|do_execve|fentry_execv|tp_execve|tp_btf_exec|raw_tp_exec)", read("hello_run")))
@@ -26,7 +26,7 @@ checks = [
     ("고친 예제", "여섯 프로그램이 모두 이벤트를 보냄", len(msgs) == 6),
     ("연습 1", "BPF_PROG_LOAD 에 KPROBE·TRACING·TRACEPOINT·RAW_TRACEPOINT", {"KPROBE", "TRACING", "TRACEPOINT", "RAW_TRACEPOINT"} <= types),
     ("perf", "bpftool perf show 에 kprobe·tracepoint 가 보임", "kprobe" in R["attach"] and "tracepoint" in R["attach"]),
-    ("연습 2", "하나만 로드", re.search(r"^1$", R["ex2"], re.M) is not None and "tp_execve" in R["ex2"]),
+    ("연습 2", "하나만 로드", re.search(r"^1$", R["ex2"], re.M) is not None and "tp_sys_enter_execve" in R["ex2"]),
     ("tp_btf", "책 방식(trace_event_raw_* 로 ctx->pid)은 거부", "load rc=0" not in R["tpbtf"] and "rc=" in R["tpbtf"]),
     ("연습 3", "fexit 가 인자와 리턴값을 함께 봄", re.search(r"fexit: .*name=/tmp/kukie-none ret=-2", R["ex3"]) is not None),
     ("연습 3", "kretprobe 는 리턴값만", "kretprobe: " in R["ex3"] and "ret=-2" in R["ex3"]),
