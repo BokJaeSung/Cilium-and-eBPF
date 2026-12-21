@@ -13,7 +13,7 @@ def read(name):
     return p.read_text(errors="replace") if p.exists() else ""
 
 
-groups = ["kallsyms", "book", "hello", "attach", "ex1", "ex2", "tpbtf", "ex3", "ex3_old", "ex4", "ex5", "atype", "helpers"]
+groups = ["kallsyms", "msext", "book", "execveat", "hello", "attach", "ex1", "ex2", "tpbtf", "ex3", "ex3_old", "ex4", "ex5", "atype", "helpers"]
 R = {n: read(n) for n in groups}
 types = set(re.findall(r"prog_type=BPF_PROG_TYPE_([A-Z_]+)", R["ex1"]))
 msgs = set(re.findall(r"(sys_execve|do_execve|fentry_execve|tp_execve|tp_btf_exec|raw_tp_exec)\s*$", read("hello_run"), re.M))
@@ -21,6 +21,8 @@ msgs = set(re.findall(r"(sys_execve|do_execve|fentry_execve|tp_execve|tp_btf_exe
 checks = [
     ("커널", "do_execve 가 없다 (7.0)", re.search(r"grep -wcE 'do_execve' /proc/kallsyms\n0\n", R["kallsyms"]) is not None),
     ("책 예제", "do_execve 그대로면 로드 실패", "load failed" in R["book"] or "failed" in R["book"]),
+    ("7.0", "struct filename 의 name 은 -fms-extensions 가 있어야 보임", "no member named 'name'" in R["msext"] and "build ok" in R["msext"]),
+    ("7.0", "do_execveat_common 이름으로는 kprobe·fentry 모두 실패", R["execveat"].count("failed") >= 2),
     ("고친 예제", "여섯 프로그램이 모두 이벤트를 보냄", len(msgs) == 6),
     ("연습 1", "BPF_PROG_LOAD 에 KPROBE·TRACING·TRACEPOINT·RAW_TRACEPOINT", {"KPROBE", "TRACING", "TRACEPOINT", "RAW_TRACEPOINT"} <= types),
     ("perf", "bpftool perf show 에 kprobe·tracepoint 가 보임", "kprobe" in R["attach"] and "tracepoint" in R["attach"]),

@@ -1,6 +1,8 @@
 // 커널 쪽: 같은 execve 를 kprobe · fentry · tracepoint · tp_btf · raw_tp 로 모두 잡는다
 // 책 예제(lizrice/learning-ebpf chapter7, Apache-2.0)를 커널 7.0 에 맞게 고쳤다
 //   -DBOOK            : 책 그대로 do_execve 에 붙인다 (7.0 에는 do_execve 가 없다)
+//   -DEXECVEAT        : do_execveat_common 에 붙인다 (7.0 에서는 .isra.0 으로만 남아 이름으로 못 붙는다)
+//   기본              : security_bprm_check(bprm) 에 붙인다 — 내보낸(global) 함수라 이름이 그대로다
 //   -DBOOK_TP_BTF_PID : 책의 tp_btf 예제에서 주석 처리된 ctx->pid 읽기를 살린다
 #include "vmlinux.h"
 #include <bpf/bpf_helpers.h>
@@ -37,29 +39,43 @@ int BPF_KPROBE_SYSCALL(kprobe_sys_execve, const char *pathname)
    return 0;
 }
 
-#ifdef BOOK
+#if defined(BOOK)
 SEC("kprobe/do_execve")
 int BPF_KPROBE(kprobe_do_execve, struct filename *filename)
-#else
-SEC("kprobe/do_execveat_common")                       // 7.0: execve → do_execveat_common
-int BPF_KPROBE(kprobe_do_execve, int fd, struct filename *filename)   // filename 은 2번째 인자
+#elif defined(EXECVEAT)
+SEC("kprobe/do_execveat_common")
+int BPF_KPROBE(kprobe_do_execve, int fd, struct filename *filename)
 #endif
+#if defined(BOOK) || defined(EXECVEAT)
 {
    struct data_t data = {};
    FILL(kprobe_msg);
-   const char *name = BPF_CORE_READ(filename, name);   // 서류철 → name 칸
-   bpf_probe_read_kernel_str(data.path, sizeof(data.path), name);     // 커널 메모리
+   const char *name = BPF_CORE_READ(filename, name);   // 7.0: name 은 이름 없는 __filename_head 안
+   bpf_probe_read_kernel_str(data.path, sizeof(data.path), name);
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;
 }
+#else
+SEC("kprobe/security_bprm_check")
+int BPF_KPROBE(kprobe_do_execve, struct linux_binprm *bprm)
+{
+   struct data_t data = {};
+   FILL(kprobe_msg);
+   const char *name = BPF_CORE_READ(bprm, filename);   // kprobe: 헬퍼로 읽는다
+   bpf_probe_read_kernel_str(data.path, sizeof(data.path), name);
+   bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
+   return 0;
+}
+#endif
 
-#ifdef BOOK
+#if defined(BOOK)
 SEC("fentry/do_execve")
 int BPF_PROG(fentry_execve, struct filename *filename)
-#else
+#elif defined(EXECVEAT)
 SEC("fentry/do_execveat_common")
 int BPF_PROG(fentry_execve, int fd, struct filename *filename)
 #endif
+#if defined(BOOK) || defined(EXECVEAT)
 {
    struct data_t data = {};
    FILL(fentry_msg);
@@ -68,6 +84,17 @@ int BPF_PROG(fentry_execve, int fd, struct filename *filename)
    bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
    return 0;
 }
+#else
+SEC("fentry/security_bprm_check")
+int BPF_PROG(fentry_execve, struct linux_binprm *bprm)
+{
+   struct data_t data = {};
+   FILL(fentry_msg);
+   bpf_probe_read_kernel_str(data.path, sizeof(data.path), bprm->filename);  // fentry: BTF 포인터라 바로 따라간다
+   bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
+   return 0;
+}
+#endif
 
 // /sys/kernel/tracing/events/syscalls/sys_enter_execve/format 을 옮긴 구조체
 struct my_syscalls_enter_execve {

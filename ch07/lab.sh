@@ -7,7 +7,8 @@ OUT=out; mkdir -p "$OUT"
 BPFTOOL=${BPFTOOL:-bpftool}
 ARCH=$(uname -m | sed 's/x86_64/x86/;s/aarch64/arm64/')
 INC=/usr/include/$(uname -m)-linux-gnu
-CF="-target bpf -D __TARGET_ARCH_$ARCH -I$INC -Wall -O2 -g"
+CF0="-target bpf -D __TARGET_ARCH_$ARCH -I$INC -O2 -g"
+CF="$CF0 -fms-extensions -Wno-microsoft-anon-tag"   # 7.0: struct filename 안의 이름 없는 struct __filename_head
 T=/sys/kernel/tracing
 
 bpftool() { "$BPFTOOL" "$@"; }
@@ -31,9 +32,16 @@ build() {  # build 이름 [clang 옵션]
   clang $CF "$@" -c hello.bpf.c -o "$n.bpf.o" && bpftool gen skeleton "$n.bpf.o" name hello_bpf > hello.skel.h \
     && cc -g -O2 -Wall -o "$n" hello.c -lbpf -lelf -lz
 }
-run book "clang $CF -DBOOK -c hello.bpf.c -o book.bpf.o && echo build ok"
+run msext "clang $CF0 -DBOOK -c hello.bpf.c -o /tmp/x.o 2>&1 | grep -E 'error:' | sort -u"
+run msext "grep -n -A3 '^struct filename {' vmlinux.h"
+run msext "grep -n -A4 '^struct __filename_head {' vmlinux.h"
+run msext "clang $CF -DBOOK -c hello.bpf.c -o /tmp/x.o && echo 'build ok (-fms-extensions)'"
 build book -DBOOK
-run book "timeout 10 ./book 2>&1 | grep -vE '^\s*$' | head -20"
+run book "timeout 10 ./book 2>&1 | grep -vE '^\s*$' | head -12"
+build execveat -DEXECVEAT
+run execveat "timeout 10 ./execveat kprobe_do_execve 2>&1 | grep -vE '^\s*$' | head -6"
+run execveat "timeout 10 ./execveat fentry_execve 2>&1 | grep -vE '^\s*$' | head -6"
+run execveat "grep -wE 'security_bprm_check|bprm_execve' /proc/kallsyms | awk '{print \$2, \$3}'"
 
 # 2. 고친 예제 + 연습 1 (strace 로 BPF_PROG_LOAD 보기)
 build hello
@@ -115,10 +123,10 @@ rm -f /sys/fs/bpf/sc /sys/fs/bpf/sb
 # 9. 타입마다 쓸 수 있는 헬퍼 수
 bpftool feature probe kernel > "$OUT/feature.txt" 2>&1
 for t in kprobe tracing tracepoint xdp sched_cls cgroup_skb lsm socket_filter; do
-  n=$(awk -v t="$t" '$0 ~ "helpers supported for program type "t":"{f=1;next} f&&/^$/{exit} f&&/- bpf_/{c++} END{print c+0}' "$OUT/feature.txt")
+  n=$(awk -v t="$t" '$0 ~ "helpers supported for program type "t":"{f=1;next} f&&/helpers supported for program type/{exit} f&&/- bpf_/{c++} END{print c+0}' "$OUT/feature.txt")
   echo "$t $n"
-done > "$OUT/helpers.txt"
-run helpers "cat $OUT/helpers.txt"
+done > "$OUT/helpers_n.txt"
+run helpers "cat $OUT/helpers_n.txt | column -t"
 run helpers "grep -cE 'eBPF program_type [a-z_]+ is available' $OUT/feature.txt"
 
 echo "lab done"
