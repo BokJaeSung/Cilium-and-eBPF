@@ -16,7 +16,7 @@ def read(name):
 groups = ["kallsyms", "msext", "book", "execveat", "hello", "attach", "ex1", "ex2", "tpbtf", "ex3", "ex3_old", "ex4", "ex5", "atype", "helpers"]
 R = {n: read(n) for n in groups}
 types = set(re.findall(r"prog_type=BPF_PROG_TYPE_([A-Z_]+)", R["ex1"]))
-msgs = set(re.findall(r"(sys_execve|do_execve|fentry_execve|tp_execve|tp_btf_exec|raw_tp_exec)\s*$", read("hello_run"), re.M))
+msgs = set(re.findall(r"(sys_execve|do_execve|fentry_execv|tp_execve|tp_btf_exec|raw_tp_exec)", read("hello_run")))
 
 checks = [
     ("커널", "do_execve 가 없다 (7.0)", re.search(r"grep -wcE 'do_execve' /proc/kallsyms\n0\n", R["kallsyms"]) is not None),

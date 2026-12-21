@@ -43,6 +43,8 @@ run execveat "timeout 10 ./execveat kprobe_do_execve 2>&1 | grep -vE '^\s*$' | h
 run execveat "timeout 10 ./execveat fentry_execve 2>&1 | grep -vE '^\s*$' | head -6"
 run execveat "grep -wE 'security_bprm_check|bprm_execve' /proc/kallsyms | awk '{print \$2, \$3}'"
 
+sysctl -qw kernel.bpf_stats_enabled=1
+trace_clear
 # 2. 고친 예제 + 연습 1 (strace 로 BPF_PROG_LOAD 보기)
 build hello
 strace -f -e trace=bpf -o "$OUT/strace_full.txt" ./hello > "$OUT/hello_run.txt" 2>&1 &
@@ -51,6 +53,8 @@ wait_ready "$OUT/hello_run.txt"
 sleep 0.5; trig; sleep 1
 run attach "bpftool prog show | grep -E '^[0-9]+: ' | awk '{print \$2, \$4}'"
 run attach "bpftool perf show"
+run attach "bpftool prog show | grep -A1 -E 'name (kprobe_sys_execve|kprobe_do_execve|fentry_execve|tp_sys_enter_execve|tp_btf_exec|raw_tp_exec)' | grep -oE 'name [a-z_]+|run_cnt [0-9]+' | paste - -"
+run attach "grep -oE 'tp_execve: .*' $T/trace | sort | uniq -c | head"
 run attach "bpftool link show | grep -E '^[0-9]+: '"
 run attach "grep -c bpf_trampoline /proc/kallsyms"
 run attach "grep bpf_trampoline /proc/kallsyms | awk '{print \$2, \$3, \$4}' | head -3"

@@ -114,8 +114,9 @@ int tp_sys_enter_execve(struct my_syscalls_enter_execve *ctx)
 {
    struct data_t data = {};
    FILL(tp_msg);
-   bpf_probe_read_user_str(data.path, sizeof(data.path), ctx->filename_ptr);
-   bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
+   long r1 = bpf_probe_read_user_str(data.path, sizeof(data.path), ctx->filename_ptr);
+   long r2 = bpf_perf_event_output(ctx, &output, BPF_F_CURRENT_CPU, &data, sizeof(data));
+   bpf_printk("tp_execve: read=%ld output=%ld nr=%ld", r1, r2, ctx->syscall_nr);
    return 0;
 }
 

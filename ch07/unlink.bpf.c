@@ -20,9 +20,9 @@ int BPF_KPROBE(kp_unlink, int dfd, struct filename *name)
 }
 
 SEC(SEC_OF("kretprobe", FN))
-int BPF_KRETPROBE(krp_unlink, long ret)            // 리턴값만 받는다
+int BPF_KRETPROBE(krp_unlink, int ret)             // 리턴값만 받는다 (filename_unlinkat 은 int 를 돌려준다)
 {
-	bpf_printk("kretprobe: pid=%d ret=%ld", bpf_get_current_pid_tgid() >> 32, ret);
+	bpf_printk("kretprobe: pid=%d ret=%d", bpf_get_current_pid_tgid() >> 32, ret);
 	return 0;
 }
 
@@ -34,9 +34,9 @@ int BPF_PROG(fe_unlink, int dfd, struct filename *name)
 }
 
 SEC(SEC_OF("fexit", FN))
-int BPF_PROG(fx_unlink, int dfd, struct filename *name, long ret)   // 인자와 리턴값을 함께
+int BPF_PROG(fx_unlink, int dfd, struct filename *name, int ret)   // 인자와 리턴값을 함께
 {
-	bpf_printk("fexit: pid=%d name=%s ret=%ld", bpf_get_current_pid_tgid() >> 32, name->name, ret);
+	bpf_printk("fexit: pid=%d name=%s ret=%d", bpf_get_current_pid_tgid() >> 32, name->name, ret);
 	return 0;
 }
 
