@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 665" width="880" height="665" role="img" aria-label="sched_process_exec · tp · tp_btf · raw_tp">
+<rect x=".5" y=".5" width="879" height="664" rx="9" fill="#0d1117" stroke="#30363d"/>
+<path d="M1,34 V10 a9,9 0 0 1 9,-9 H870 a9,9 0 0 1 9,9 V34 z" fill="#161b22"/><path d="M1,34 H879" stroke="#30363d"/>
+<circle cx="18" cy="17" r="5.5" fill="#ff5f57"/>
+<circle cx="36" cy="17" r="5.5" fill="#febc2e"/>
+<circle cx="54" cy="17" r="5.5" fill="#28c840"/>
+<g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="13"><text x="440.0" y="21.5" text-anchor="middle" font-size="12" fill="#8b949e">sched_process_exec · tp · tp_btf · raw_tp</text>
+<text x="18" y="58" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">cat /sys/kernel/tracing/events/sched/sched_process_exec/format</tspan></text>
+<text x="18" y="79" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">…</tspan></text>
+<text x="18" y="100" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:unsigned short common_type; offset:0; size:2; signed:0;</text>
+<text x="18" y="121" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:unsigned char common_flags; offset:2; size:1; signed:0;</text>
+<text x="18" y="142" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:unsigned char common_preempt_count; offset:3; size:1; signed:0;</text>
+<text x="18" y="163" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:int common_pid; offset:4; size:4; signed:1;</text>
+<text x="18" y="184" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:__data_loc char[] filename; offset:8; size:4; signed:0;</text>
+<text x="18" y="205" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:pid_t pid; offset:12; size:4; signed:1;</text>
+<text x="18" y="226" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">field:pid_t old_pid; offset:16; size:4; signed:1;</text>
+<text x="18" y="268" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">/usr/bin/id; sudo cat /sys/kernel/tracing/trace</tspan></text>
+<text x="18" y="289" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">id-3673  tp: pid=3673 old_pid=3673 file=/usr/bin/id</text>
+<text x="18" y="310" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">id-3673  tp_btf: pid=3673 old_pid=3673 file=/usr/bin/id</text>
+<text x="18" y="331" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">id-3673  raw_tp: pid=3673 old_pid=3673 file=/usr/bin/id</text>
+<text x="18" y="373" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc"># 책: SEC(&quot;tp_btf/…&quot;) + struct trace_event_raw_sched_process_exec *ctx 에서 ctx-&gt;pid</tspan></text>
+<text x="18" y="394" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">sudo bpftool -d prog loadall tpbtf_book.bpf.o /sys/fs/bpf/tpb</tspan></text>
+<text x="18" y="415" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">…</tspan></text>
+<text x="18" y="436" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#8b949e">; data.uid = ctx-&gt;pid; @ hello.bpf.c:130</tspan></text>
+<text x="18" y="457" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#f2cc60">invalid bpf_context access</tspan> off=12 size=4</text>
+<text x="18" y="478" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">load rc=255</text>
+<text x="18" y="520" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool btf dump file /sys/kernel/btf/vmlinux | grep -A4 &quot;STRUCT</tspan></text>
+<text x="18" y="541" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">    'trace_event_raw_sched_process_exec'"</text>
+<text x="18" y="562" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">[162027] STRUCT 'trace_event_raw_sched_process_exec' size=20 vlen=5</text>
+<text x="18" y="583" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">        'ent' type_id=160042 bits_offset=0</text>
+<text x="18" y="604" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">        '__data_loc_filename' type_id=164068 bits_offset=64</text>
+<text x="18" y="625" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">        <tspan fill="#f2cc60">'pid'</tspan> type_id=143151 bits_offset=96</text>
+<text x="18" y="646" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">        'old_pid' type_id=143151 bits_offset=128</text>
+</g></svg>

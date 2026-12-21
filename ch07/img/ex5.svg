@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 497" width="880" height="497" role="img" aria-label="veth0 에 XDP 두 개">
+<rect x=".5" y=".5" width="879" height="496" rx="9" fill="#0d1117" stroke="#30363d"/>
+<path d="M1,34 V10 a9,9 0 0 1 9,-9 H870 a9,9 0 0 1 9,9 V34 z" fill="#161b22"/><path d="M1,34 H879" stroke="#30363d"/>
+<circle cx="18" cy="17" r="5.5" fill="#ff5f57"/>
+<circle cx="36" cy="17" r="5.5" fill="#febc2e"/>
+<circle cx="54" cy="17" r="5.5" fill="#28c840"/>
+<g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="13"><text x="440.0" y="21.5" text-anchor="middle" font-size="12" fill="#8b949e">veth0 에 XDP 두 개</text>
+<text x="18" y="58" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool prog loadall xdp.bpf.o /sys/fs/bpf/xdp &amp;&amp; ls /sys/fs/bpf/xdp</tspan></text>
+<text x="18" y="79" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">xdp_one</text>
+<text x="18" y="100" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">xdp_two</text>
+<text x="18" y="121" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool net attach xdp pinned /sys/fs/bpf/xdp/xdp_one dev veth0 &amp;&amp; echo attached one</tspan></text>
+<text x="18" y="142" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">attached one</text>
+<text x="18" y="163" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool net attach xdp pinned /sys/fs/bpf/xdp/xdp_two dev veth0</tspan></text>
+<text x="18" y="184" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">libbpf: Kernel error message: XDP program <tspan fill="#f2cc60">already attached</tspan></text>
+<text x="18" y="205" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">Error: interface xdp attach failed: Device or resource <tspan fill="#f2cc60">busy</tspan></text>
+<text x="18" y="226" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool net show dev veth0</tspan></text>
+<text x="18" y="247" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">xdp:</text>
+<text x="18" y="268" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">veth0(5) driver id 242</text>
+<text x="18" y="289" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">ip link show dev veth0 | grep -oE &#x27;xdp[a-z]*|prog/xdp id [0-9]+&#x27;</tspan></text>
+<text x="18" y="310" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">xdp</text>
+<text x="18" y="331" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">prog/xdp id 242</text>
+<text x="18" y="352" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">xdp</text>
+<text x="18" y="373" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">bpftool net attach xdp pinned /sys/fs/bpf/xdp/xdp_two dev veth0 overwrite &amp;&amp; echo replaced</tspan></text>
+<text x="18" y="394" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#f2cc60">replaced</tspan></text>
+<text x="18" y="415" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">ip -d link show dev veth0 | grep -oE &#x27;prog/xdp id [0-9]+ name [a-z_]+&#x27; | head -1</tspan></text>
+<text x="18" y="436" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">prog/xdp id 243 name xdp_two</text>
+<text x="18" y="457" fill="#c9d1d9" xml:space="preserve" style="white-space:pre"><tspan fill="#7ee787">$</tspan> <tspan fill="#f0f6fc">ip link set dev veth0 xdp off &amp;&amp; ip link show dev veth0 | grep -c &#x27;prog/xdp&#x27;</tspan></text>
+<text x="18" y="478" fill="#c9d1d9" xml:space="preserve" style="white-space:pre">0</text>
+</g></svg>
