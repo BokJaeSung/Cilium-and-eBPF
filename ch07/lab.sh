@@ -12,7 +12,7 @@ CF="$CF0 -fms-extensions -Wno-microsoft-anon-tag"   # 7.0: struct filename 안�
 T=/sys/kernel/tracing
 
 bpftool() { "$BPFTOOL" "$@"; }
-run() { local f=$1; shift; { echo "\$ $*"; eval "$*" 2>&1; echo; } >> "$OUT/$f.txt"; }
+run() { local f=$1; shift; echo "[$f] $*" | cut -c1-120; { echo "\$ $*"; eval "$*" 2>&1; echo; } >> "$OUT/$f.txt"; }
 wait_ready() { for _ in $(seq 120); do grep -q "^ready" "$1" 2>/dev/null && return 0; sleep 0.25; done; echo "ready X: $1"; cat "$1"; return 1; }
 trig() { for c in /bin/true /bin/ls /usr/bin/id; do "$c" > /dev/null 2>&1; done; }
 trace_clear() { echo > $T/trace; }
@@ -54,7 +54,7 @@ run attach "bpftool perf show"
 run attach "bpftool link show | grep -E '^[0-9]+: '"
 run attach "grep -c bpf_trampoline /proc/kallsyms"
 run attach "grep bpf_trampoline /proc/kallsyms | awk '{print \$2, \$3, \$4}' | head -3"
-kill -INT $HP; wait $HP 2>/dev/null
+pkill -TERM -x hello; timeout 20 tail --pid=$HP -f /dev/null; kill -9 $HP 2>/dev/null
 run hello "grep -E '^ready|/bin/true|/usr/bin/id' $OUT/hello_run.txt | head -20"
 run ex1 "grep -c 'BPF_PROG_LOAD' $OUT/strace_full.txt"
 run ex1 "perl -ne 'next unless /BPF_PROG_LOAD/; my @f; for my \$k (qw(prog_type prog_name expected_attach_type)) { push @f, \$1 if /(\$k=[^,]+)/ } print join(\" \", @f), (/= (-?\d+)/ ? \" -> \$1\" : \"\"), \"\\n\"' $OUT/strace_full.txt | grep -v 'prog_name=\"\"'"
@@ -67,7 +67,7 @@ wait_ready "$OUT/one_run.txt"
 sleep 0.5; trig; sleep 1
 run ex2 "bpftool prog show | grep -E '^[0-9]+: ' | grep -cE 'hello|execve|exec'"
 run ex2 "bpftool prog show | grep -E '^[0-9]+: ' | awk '{print \$2, \$4}' | grep -E 'exec'"
-kill -INT $HP; wait $HP 2>/dev/null
+kill -TERM $HP; timeout 20 tail --pid=$HP -f /dev/null; kill -9 $HP 2>/dev/null
 run ex2 "grep -E '/bin/true|/usr/bin/id' $OUT/one_run.txt | head -5"
 
 # 4. 책의 tp_btf + trace_event_raw_* 구조체로 ctx->pid 읽기
