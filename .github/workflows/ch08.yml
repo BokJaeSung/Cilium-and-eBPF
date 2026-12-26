@@ -1,4 +1,4 @@
-name: ch08 — 네트워크: XDP · TC · OpenSSL uprobe
+name: ch08 — 네트워크 (XDP · TC · OpenSSL uprobe)
 
 on:
   workflow_dispatch:
