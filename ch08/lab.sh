@@ -115,8 +115,8 @@ in_ns lb tc filter del dev eth0 ingress
 in_ns lb sysctl -qw net.ipv4.icmp_echo_ignore_all=0
 
 # --- 5. XDP 로드밸런서
-in_ns a python3 server.py A 80 & SA=$!
-in_ns b python3 server.py B 80 & SB=$!
+nsenter --net=/run/netns/a python3 server.py A 80 > /dev/null 2>&1 & SA=$!   # 함수로 부르면 kill 이 서브셸만 끈다
+nsenter --net=/run/netns/b python3 server.py B 80 > /dev/null 2>&1 & SB=$!
 sleep 1
 run lb0 "in_ns client curl -s -m 2 http://192.0.2.11/; in_ns client curl -s -m 2 http://192.0.2.12/"
 run lb0 "in_ns client curl -s -m 2 http://192.0.2.10/; echo \"curl exit=\$?\"   # LB 프로그램 없음"
@@ -172,7 +172,8 @@ rm -rf $P/ssl
 if command -v sslsniff-bpfcc > /dev/null; then
   timeout -s INT 25 sslsniff-bpfcc -c curl > "$OUT/sslsniff.log" 2>&1 & S=$!
   sleep 15; curl -sk --http1.1 -o /dev/null -H 'X-Note: hello-plain' https://127.0.0.1:8443/; wait $S
-  run sslsniff "grep -vE '^\s*$' $OUT/sslsniff.log | cut -c1-140 | head -30"
+  run sslsniff "dpkg-query -W -f='bpfcc-tools \${Version}\n' bpfcc-tools"
+  run sslsniff "grep -E 'error:|errors generated|hello-plain' $OUT/sslsniff.log | cut -c1-160 | head"
 fi
 kill $SS 2>/dev/null
 
