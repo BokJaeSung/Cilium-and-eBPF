@@ -68,6 +68,7 @@ jobs:
         run: sudo BPFTOOL="$(command -v bpftool)" ./lab.sh 2>&1 | tee out/logs/lab.log
 
       - name: lsm= 에 bpf 를 넣어 부팅한 VM 에서 LSM 다시
+        if: always()
         timeout-minutes: 5
         run: |
           sudo chmod a+r /boot/vmlinuz-$(uname -r)

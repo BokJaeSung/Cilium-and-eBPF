@@ -12,7 +12,8 @@ attach() { rm -rf $P; mkdir -p $P/prog $P/map; bpftool prog loadall $1.bpf.o $P/
 detach() { rm -rf $P; sleep 0.2; }
 
 bpftool btf dump file /sys/kernel/btf/vmlinux format c > vmlinux.h
-for f in *.bpf.c; do clang $CF -c "$f" -o "${f%.c}.o" || exit 1; done
+for f in *.bpf.c; do clang $CF -c "$f" -o "${f%.c}.o" & done; wait   # 동시에 컴파일
+for f in *.bpf.c; do [ -s "${f%.c}.o" ] || { echo "컴파일 실패: $f"; exit 1; }; done
 gcc -O2 -o seccomp seccomp.c && gcc -O2 -o jail jail.c && gcc -O2 -pthread -o swap swap.c \
   && gcc -O2 -o reader reader.c && gcc -O2 -o watcher watcher.c -lbpf || exit 1
 mkdir -p /t; echo memo > /t/memo.txt; echo priv > /t/priv.txt
