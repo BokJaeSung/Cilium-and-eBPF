@@ -38,6 +38,14 @@ runner uid: 1001
 | `kill.bpf.c` | 커널 안에서 `bpf_send_signal(9)` |
 | `lab.sh` · `lsm.sh` | 전체 실행, LSM 부분. 단계별 출력은 `out/<단계>.txt` |
 
+실습 프로그램이 붙는 자리의 커널 코드도 [`kernel/`](kernel) 에 옮겨 두었다. 리눅스 v7.0 에서 필요한 함수만 그대로 옮긴 읽기용이고, 함수마다 원본 링크가 있다.
+
+| 파일 | 내용 |
+|---|---|
+| [`kernel/open.c`](kernel/open.c) | `openat()` 에서 LSM 훅을 지나 `fd_install()` 까지 |
+| [`kernel/chmod.c`](kernel/chmod.c) | `chmod()` 에서 `security_path_chmod()`, eBPF 프로그램이 연결되는 빈 함수까지 |
+| [`kernel/write.c`](kernel/write.c) | `write()` 에서 쓰기 전에 묻는 `security_file_permission()` 까지 |
+
 ## 실행 방법
 
 ```bash
