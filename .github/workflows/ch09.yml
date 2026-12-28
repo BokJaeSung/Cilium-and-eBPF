@@ -38,7 +38,7 @@ jobs:
           {
             test "$(uname -m)" = x86_64
             sudo apt-get update -qq
-            sudo apt-get install -y -q clang llvm libbpf-dev libelf-dev zlib1g-dev libcap-dev binutils-dev libc6-dev qemu-system-x86 virtme-ng
+            sudo apt-get install -y -q clang llvm libbpf-dev libelf-dev zlib1g-dev libcap-dev binutils-dev libc6-dev
           } 2>&1 | tee out/logs/setup.log
 
       - name: bpftool 빌드
@@ -67,10 +67,12 @@ jobs:
       - name: seccomp → 기록 → 바꿔치기 → LSM → 종료 신호
         run: sudo BPFTOOL="$(command -v bpftool)" ./lab.sh 2>&1 | tee out/logs/lab.log
 
-      - name: lsm= 에 bpf 를 넣어 부팅한 VM 에서 LSM 다시
+      - name: 러너에 BPF LSM 이 꺼져 있으면 VM 을 띄워 LSM 다시
         if: always()
         timeout-minutes: 5
         run: |
+          if sudo grep -qw bpf /sys/kernel/security/lsm; then echo '러너에 켜져 있음'; exit 0; fi
+          sudo apt-get install -y -q qemu-system-x86 virtme-ng > /dev/null
           sudo chmod a+r /boot/vmlinuz-$(uname -r)
           LSM="$(sudo cat /sys/kernel/security/lsm),bpf"
           sudo timeout 240 vng -r /boot/vmlinuz-$(uname -r) --rw --user root --append "lsm=$LSM" \

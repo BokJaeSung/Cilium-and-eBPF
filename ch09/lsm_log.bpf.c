@@ -8,6 +8,8 @@ char LICENSE[] SEC("license") = "GPL";
 SEC("lsm/path_chmod")
 int BPF_PROG(chmod_log, const struct path *path, umode_t mode)
 {
-    bpf_printk("chmod %s %o", path->dentry->d_name.name, mode & 0777);
+    // bpf_printk 는 %o 를 받지 않는다. 8진수 세 자리를 나눠 찍는다
+    bpf_printk("chmod %s %d%d%d", path->dentry->d_name.name,
+               (mode >> 6) & 7, (mode >> 3) & 7, mode & 7);
     return 0;
 }

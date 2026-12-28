@@ -14,13 +14,14 @@ checks = [
     ("평소만 기록한 규칙은 알림을 막음", "알림도 실패" in rec),
     ("바꿔치기: 입구 memo, 실제 priv", bool(re.search(r"입구 memo\.txt +fd_install priv\.txt +출구 priv\.txt", toc))),
     ("fd_install 과 출구가 항상 일치", bool(toc) and all(a == b for a, b in re.findall(r"fd_install (\S+) +출구 (\S+)", toc))),
-    ("러너: fmod_ret 이 막음", "Operation not permitted" in part(run, "fmod_deny")),
-    ("VM: LSM 이 막음", "Operation not permitted" in part(vm, "lsm_deny")),
+    ("LSM 이 파일 이름을 기록", "trace: chmod secret.txt 777" in part(vm or run, "lsm_log")),
+    ("LSM 이 secret.txt 만 막음", part(vm or run, "lsm_deny").count("not permitted") == 1),
+    ("fmod_ret 이 secret.txt 만 막음", part(run, "fmod_deny").count("not permitted") == 1),
     ("동기 종료는 한 번도 안 샘", len(rows) == 3 and rows[2][0] == 0),
 ]
 md = ["## 확인", "", "| 항목 | 결과 |", "|---|---|"] + [f"| {n} | {'OK' if ok else '**실패**'} |" for n, ok in checks]
-for n, t in [("seccomp", sec), ("record", rec), ("toctou", toc), ("lsm_runner", run), ("lsm_vm", vm), ("signal", sig)]:
+for n, t in [("seccomp", sec), ("record", rec), ("toctou", toc), ("lsm_runner", run), ("signal", sig)] + ([("lsm_vm", vm)] if vm else []):
     md += ["", f"### {n}", "```text", t.rstrip() or "(없음)", "```"]
 open(os.path.join(out, "summary.md"), "w").write("\n".join(md) + "\n")
-print("\n".join(md[:14]))
+print("\n".join(md[:15]))
 sys.exit(0 if all(ok for _, ok in checks) else 1)
