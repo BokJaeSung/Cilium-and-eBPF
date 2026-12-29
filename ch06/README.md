@@ -98,7 +98,7 @@ processed 6 insns (limit 1000000) max_states_per_insn 0 total_states 0 peak_stat
 - 맵에서 읽은 전역 변수 `c` 는 범위 전체(`0 ~ 0xffffffff`)인 `scalar`, `c++` 는 1만큼 밀린 범위가 된다.
 - `hello()` 는 8바이트 명령 76개 분량인데 걸음은 85번이다. 갈래마다 같은 명령을 다시 걷기 때문이다. 로드한 프로그램마다 `processed` 줄이 하나씩 나온다.
 
-→ 글: [07편 2.1 레지스터 기록](https://kukie.tech/posts/cilium-ebpf-07/#21-레지스터-기록), [2.2 갈래와 걸음 수](https://kukie.tech/posts/cilium-ebpf-07/#22-갈래와-걸음-수)
+→ 글: [07편 2.1 레지스터 기록](https://kukie.tech/posts/cilium-ebpf-07/#21-레지스터-기록), [2.2 분기와 처리한 명령어 수](https://kukie.tech/posts/cilium-ebpf-07/#22-분기와-처리한-명령어-수)
 
 ## 2. 흐름 그래프
 
@@ -131,7 +131,7 @@ $ grep -cE '^\s+fn_0_bb_[0-9]+ \[' hello.dot
 - ENTRY · EXIT 를 빼면 블록 8개, 갈림길 4곳이다. 소스의 if 는 셋인데, 첫 갈림길은 커널이 해시 맵 조회(`__htab_map_lookup_elem`)를 명령으로 펼치며 넣은 NULL 확인이다.
 - 그래서 xlated 의 명령 번호는 검증기 로그 번호보다 조금씩 밀려 있다.
 
-→ 글: [07편 2.4 흐름 그래프](https://kukie.tech/posts/cilium-ebpf-07/#24-흐름-그래프)
+→ 글: [07편 2.4 CFG](https://kukie.tech/posts/cilium-ebpf-07/#24-cfg)
 
 ## 3. 헬퍼 호출
 
@@ -393,7 +393,7 @@ processed 0 insns (limit 1000000) max_states_per_insn 0 total_states 0 peak_stat
 
 - 레지스터를 따라가기 전, 명령 흐름만 보는 단계에서 걸리므로 걸음 수가 0 이다.
 
-→ 글: [07편 5.4 잘못된 명령과 닿지 않는 명령](https://kukie.tech/posts/cilium-ebpf-07/#54-잘못된-명령과-닿지-않는-명령)
+→ 글: [07편 5.4 잘못된 명령과 도달할 수 없는 명령](https://kukie.tech/posts/cilium-ebpf-07/#54-잘못된-명령과-도달할-수-없는-명령)
 
 ## 6. 연습 1~4
 
